@@ -1,0 +1,4 @@
+{"id":"01a22fe9-59c8-731a-92db-fdd862ceec27","issue_id":"JMAP-jxte","event_type":"created","actor":"Mark Atwood","old_value":"","new_value":"","created_at":"2026-12-01T04:42:31.752204752Z"}
+{"id":"01a22fe9-59cb-781f-8861-5aeab28f1122","issue_id":"JMAP-jxte","event_type":"label_added","actor":"Mark Atwood","comment":"Added label: mail","created_at":"2026-12-01T04:42:31.755532876Z"}
+{"id":"01a22fe9-59ce-772c-804a-9add0dd5e93b","issue_id":"JMAP-jxte","event_type":"label_added","actor":"Mark Atwood","comment":"Added label: sharing","created_at":"2026-12-01T04:42:31.75847069Z"}
+{"id":"01a22fe9-59d1-74ec-96fe-6a29dc933a0e","issue_id":"JMAP-jxte","event_type":"label_added","actor":"Mark Atwood","comment":"Added label: spec-update","created_at":"2026-12-01T04:42:31.761323106Z"}

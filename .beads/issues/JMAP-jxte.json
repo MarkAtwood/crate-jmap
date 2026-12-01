@@ -1,0 +1,17 @@
+{
+  "id": "JMAP-jxte",
+  "title": "mail-sharing: update Mailbox sharing to draft-ietf-jmap-mail-sharing-03",
+  "description": "draft-ietf-jmap-mail-sharing-03 (24 Nov 2026, in WG Last Call until 4 Dec; copy in ~/PROJECT/IETF/specs/) changes what servers MUST do. crate-jmap-mail-server/src/mailbox.rs and the memory backend implement -02 (doc comments cite -02 §1.2.1 and §2).\n\nChanges in -03:\n1. §2 shareWith: 'the user cannot give a right to a Principal if the Principal did not already have that right and the user making the change also does not have that right. Any attempt to do so MUST be rejected with a forbidden SetError.' (Same as RFC 9610 Contacts.) Today: only mayShare is checked, in the backend.\n2. New §2.1 Principal capability urn:ietf:params:jmap:mail:share with mayShareWith: Boolean (RFC 9670 Principal capabilities). If false, giving that Principal rights MUST be rejected with forbidden. Server: expose it; client: read it.\n3. §3.3: sharing with the id of a Principal the user cannot access MUST NOT be distinguishable from a nonexistent id (no Principal-id enumeration); accessible but mayShareWith=false gets forbidden. Mark asked on jmap@ (2026-12-01) for the draft to name the error for both cases, suggesting invalidProperties on shareWith; follow whatever -04 says.\n4. §3.6: owner's implicit rights are no longer 'full' (e.g. no mayDelete on the Inbox). Check that no code or test assumes the owner has every right.\n\nTests: one per change in crate-jmap-mail-server/tests/mailbox_sharing.rs; update the -02 citations to -03.",
+  "status": "open",
+  "priority": 2,
+  "issue_type": "task",
+  "owner": "mark@reviewcommit.com",
+  "created_at": "2026-12-01T04:42:31.746641271Z",
+  "created_by": "Mark Atwood",
+  "updated_at": "2026-12-01T04:42:31.746641271Z",
+  "labels": [
+    "mail",
+    "sharing",
+    "spec-update"
+  ]
+}
