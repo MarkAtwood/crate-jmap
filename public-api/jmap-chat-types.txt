@@ -1097,6 +1097,7 @@ pub jmap_chat_types::ChatCapability::max_body_bytes: u64
 pub jmap_chat_types::ChatCapability::role: core::option::Option<jmap_chat_types::ChatCapabilityRole>
 pub jmap_chat_types::ChatCapability::supported_body_types: alloc::vec::Vec<jmap_chat_types::BodyType>
 pub jmap_chat_types::ChatCapability::supports_threads: bool
+pub jmap_chat_types::ChatCapability::system_chat_id: core::option::Option<jmap_types::id::Id>
 impl core::clone::Clone for jmap_chat_types::ChatCapability
 pub fn jmap_chat_types::ChatCapability::clone(&self) -> jmap_chat_types::ChatCapability
 impl core::default::Default for jmap_chat_types::ChatCapability

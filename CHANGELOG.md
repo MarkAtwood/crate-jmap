@@ -14,6 +14,12 @@ wire behaviour that a conforming peer can observe.
 
 ### Added
 
+- **jmap-chat-types**: `ChatCapability::system_chat_id`, the optional
+  server-set `systemChatId` of draft-atwood-jmap-chat-00 §Account-Level
+  Capability Object (jmap-chat-spec 62df8e8): the id of the account's
+  system Chat (§The System Chat), absent when the server keeps none. A
+  value that used to land in `ChatCapability::extra` now decodes to the
+  typed field.
 - **jmap-chat-types**: `ChatContact::reachable` and
   `ChatContactProperty::Reachable`, the server-set Boolean of
   draft-atwood-jmap-chat-00 §ChatContact (jmap-chat-spec 97bf3ed): `true`

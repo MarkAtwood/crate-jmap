@@ -15,7 +15,7 @@
 //! (`draft-atwood-jmap-chat-did-00`). A marker's value is an empty object,
 //! so only its URI constant is defined here, with no struct.
 
-use jmap_types::{Urgency, impl_string_enum};
+use jmap_types::{Id, Urgency, impl_string_enum};
 use serde::{Deserialize, Serialize};
 
 use crate::message::BodyType;
@@ -189,6 +189,16 @@ pub struct ChatCapability {
     /// round-trip contract.
     #[serde(default)]
     pub supported_body_types: Vec<BodyType>,
+    /// The id of this account's system Chat (draft-atwood-jmap-chat-00
+    /// §Account-Level Capability Object and §The System Chat).
+    ///
+    /// Server-set. The system Chat is a Chat of kind `"direct"` whose
+    /// contact represents the server, not a user, and holds the server's
+    /// notices about the account. `None` when the server keeps no system
+    /// Chat for the account, or has none at present: a server MAY create
+    /// it again after the owner destroys it, and then updates this id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub system_chat_id: Option<Id>,
     /// Whether this is an owner or a federation peer account
     /// (draft-atwood-jmap-chat-federation-00 §Account-Level Capability).
     ///
@@ -480,6 +490,44 @@ mod tests {
             Some(ChatCapabilityRole::Other("x-future".to_owned()))
         );
         assert_eq!(serde_json::to_value(&cap).expect("serialize"), raw);
+    }
+
+    /// Oracle: draft-atwood-jmap-chat-00 §Account-Level Capability Object
+    /// (jmap-chat-spec 62df8e8): "`systemChatId` (Id, optional): The id of
+    /// this account's system Chat". The fixture is written by hand from
+    /// that definition, in the struct's field order; it decodes to the
+    /// typed field, not into `extra`, and re-encodes byte for byte.
+    #[test]
+    fn chat_capability_system_chat_id_round_trip() {
+        let fixture = concat!(
+            r#"{"maxBodyBytes":1024,"maxAttachmentBytes":1024,"#,
+            r#""maxAttachmentsPerMessage":1,"supportsThreads":false,"#,
+            r#""supportedBodyTypes":["text/plain"],"#,
+            r#""systemChatId":"01JM4Q3B8Y2N6V9X0C5D7F1G3H"}"#,
+        );
+        let cap: ChatCapability = serde_json::from_str(fixture).expect("must deserialize");
+        assert_eq!(
+            cap.system_chat_id,
+            Some(Id::from("01JM4Q3B8Y2N6V9X0C5D7F1G3H"))
+        );
+        assert!(cap.extra.is_empty());
+        assert_eq!(serde_json::to_string(&cap).expect("serialize"), fixture);
+    }
+
+    /// Oracle: `systemChatId` is "Absent when the server keeps no system
+    /// Chat for the account, or has none at present"
+    /// (draft-atwood-jmap-chat-00 §Account-Level Capability Object):
+    /// absent decodes to `None` and stays absent.
+    #[test]
+    fn chat_capability_system_chat_id_absent() {
+        let fixture = concat!(
+            r#"{"maxBodyBytes":1024,"maxAttachmentBytes":1024,"#,
+            r#""maxAttachmentsPerMessage":1,"supportsThreads":false,"#,
+            r#""supportedBodyTypes":["text/plain"]}"#,
+        );
+        let cap: ChatCapability = serde_json::from_str(fixture).expect("must deserialize");
+        assert!(cap.system_chat_id.is_none());
+        assert_eq!(serde_json::to_string(&cap).expect("serialize"), fixture);
     }
 
     /// Oracle: hand-built JSON from draft-atwood-jmap-chat-push-00 field
