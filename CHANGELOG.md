@@ -14,6 +14,16 @@ wire behaviour that a conforming peer can observe.
 
 ### Added
 
+- **jmap-chat-types**: `ChatContact::reachable` and
+  `ChatContactProperty::Reachable`, the server-set Boolean of
+  draft-atwood-jmap-chat-00 §ChatContact (jmap-chat-spec 97bf3ed): `true`
+  when the server knows a device of the contact's can receive in a Chat
+  they share with the owner. It is listed in ChatContact's
+  `SetObject::SERVER_SET`, so **jmap-chat-server**'s `ChatContact/set`
+  now answers an update that changes it with `invalidProperties`, where
+  it used to drop it as an unknown property or fail with `invalidPatch`
+  when nothing else was in the patch. A record without the property
+  reads as `false`, and every ChatContact now serializes it.
 - **jmap-vtc-types**: `VtcIceServer` and `VtcCapability::ice_servers`,
   the STUN and TURN servers a deployment offers its own clients for NAT
   traversal, in the order a client should try them. The fields are those

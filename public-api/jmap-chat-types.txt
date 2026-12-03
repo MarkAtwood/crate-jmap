@@ -189,6 +189,7 @@ pub jmap_chat_types::ChatContactProperty::LastActiveAt
 pub jmap_chat_types::ChatContactProperty::LastSeenAt
 pub jmap_chat_types::ChatContactProperty::Login
 pub jmap_chat_types::ChatContactProperty::Presence
+pub jmap_chat_types::ChatContactProperty::Reachable
 pub jmap_chat_types::ChatContactProperty::StatusEmoji
 pub jmap_chat_types::ChatContactProperty::StatusText
 impl core::clone::Clone for jmap_chat_types::ChatContactProperty
@@ -1120,6 +1121,7 @@ pub jmap_chat_types::ChatContact::last_active_at: core::option::Option<jmap_type
 pub jmap_chat_types::ChatContact::last_seen_at: jmap_types::id::UTCDate
 pub jmap_chat_types::ChatContact::login: alloc::string::String
 pub jmap_chat_types::ChatContact::presence: core::option::Option<jmap_chat_types::Presence>
+pub jmap_chat_types::ChatContact::reachable: bool
 pub jmap_chat_types::ChatContact::status_emoji: core::option::Option<alloc::string::String>
 pub jmap_chat_types::ChatContact::status_text: core::option::Option<alloc::string::String>
 impl jmap_chat_types::ChatContact

@@ -20,7 +20,8 @@ fn identity_is_a_typed_property() {
         "login": "alice@alice.example",
         "firstSeenAt": "2026-01-01T00:00:00Z",
         "lastSeenAt": "2026-04-01T00:00:00Z",
-        "blocked": false
+        "blocked": false,
+        "reachable": false
     });
     let c: ChatContact = serde_json::from_value(wire.clone()).expect("deserialize ChatContact");
     assert!(

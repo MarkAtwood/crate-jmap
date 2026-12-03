@@ -172,6 +172,8 @@ pub enum ChatContactProperty {
     Presence,
     /// The `lastActiveAt` property (draft-atwood-jmap-chat-00 §4.8).
     LastActiveAt,
+    /// The `reachable` property (draft-atwood-jmap-chat-00 §4.8).
+    Reachable,
     /// The `statusText` property (draft-atwood-jmap-chat-00 §4.8).
     StatusText,
     /// The `statusEmoji` property (draft-atwood-jmap-chat-00 §4.8).
@@ -519,8 +521,8 @@ impl jmap_object_history_types::HistoryObject for crate::ChatContact {}
 
 /// draft-atwood-jmap-chat-00 §`ChatContact` (lines 506-539): `id` is
 /// "immutable, server-set"; `login`, `firstSeenAt`, `lastSeenAt`,
-/// `presence`, `lastActiveAt`, `statusText` and `statusEmoji` are
-/// "server-set"; `identity` is "immutable". draft-atwood-jmap-chat-did-00
+/// `presence`, `lastActiveAt`, `reachable`, `statusText` and
+/// `statusEmoji` are "server-set"; `identity` is "immutable". draft-atwood-jmap-chat-did-00
 /// §Optional did field: `did` "is server-set", and §DID changes:
 /// `didChangedAt` is "Server-set". §ChatContact/set: "`create`
 /// accepts only `identity`" and "`update` supports: `blocked`,
@@ -534,6 +536,7 @@ impl SetObject for crate::ChatContact {
         "lastSeenAt",
         "presence",
         "lastActiveAt",
+        "reachable",
         "statusText",
         "statusEmoji",
         "did",
@@ -803,6 +806,7 @@ mod tests {
             display_name: Some("U".into()),
             presence: Some(de(json!("online"))),
             last_active_at: Some(date()),
+            reachable: true,
             status_text: Some("t".into()),
             status_emoji: Some("e".into()),
             endpoints: Some(vec![]),

@@ -128,6 +128,17 @@ pub struct ChatContact {
     /// The `lastActiveAt` property (draft-atwood-jmap-chat-00 §4.8).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_active_at: Option<UTCDate>,
+    /// The `reachable` property (draft-atwood-jmap-chat-00 §4.8).
+    ///
+    /// Server-set. `true` when the server knows that at least one of this
+    /// contact's devices can currently receive messages in a Chat the
+    /// contact shares with the owner; `false` otherwise, including when
+    /// they share no Chat. It is the server's observation of the
+    /// contact's devices, not their presence: clients MUST NOT present it
+    /// as presence or as an "online" indicator. How the server learns it
+    /// is implementation-defined. Absent on the wire reads as `false`.
+    #[serde(default)]
+    pub reachable: bool,
     /// The `statusText` property (draft-atwood-jmap-chat-00 §4.8).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status_text: Option<String>,
@@ -173,7 +184,8 @@ pub struct ChatContact {
 impl ChatContact {
     /// Construct a [`ChatContact`] from its required fields.
     ///
-    /// All optional fields default to `None`.
+    /// All optional fields default to `None`, and
+    /// [`reachable`](Self::reachable) to `false`.
     pub fn new(
         id: Id,
         identity: impl Into<String>,
@@ -192,6 +204,7 @@ impl ChatContact {
             display_name: None,
             presence: None,
             last_active_at: None,
+            reachable: false,
             status_text: None,
             status_emoji: None,
             endpoints: None,
@@ -353,6 +366,7 @@ mod tests {
             display_name: None,
             presence: None,
             last_active_at: None,
+            reachable: false,
             status_text: None,
             status_emoji: None,
             endpoints: None,
@@ -399,6 +413,7 @@ mod tests {
             display_name: None,
             presence: None,
             last_active_at: None,
+            reachable: false,
             status_text: None,
             status_emoji: None,
             endpoints: None,
