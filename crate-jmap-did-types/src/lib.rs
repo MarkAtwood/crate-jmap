@@ -51,7 +51,10 @@
 //! - `did:webvh`: [`webvh_log_url`] maps the DID to the HTTPS URL of its
 //!   DID log, and [`verify_webvh_log`] verifies a DID log and its witness
 //!   proofs by the DIF did:webvh v1.0 rules and returns a [`WebvhLog`]
-//!   whose valid versions resolve by `versionId`.
+//!   whose valid versions resolve by `versionId`;
+//!   [`verify_webvh_log_from`] verifies a longer copy of a log from the
+//!   [`WebvhPrefix`] of one already verified, stepping only the new
+//!   entries.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![forbid(unsafe_code)]
@@ -68,6 +71,6 @@ pub use did::{Did, DidError};
 pub use key::{DidKey, DidKeyError, KeyType};
 pub use plc::{PlcError, PlcService, PlcState, PlcStatus, verify_plc_audit_log};
 pub use webvh::{
-    WebvhError, WebvhLog, WebvhParameters, WebvhVersion, WebvhWitness, verify_webvh_log,
-    webvh_log_url,
+    WebvhError, WebvhLog, WebvhParameters, WebvhPrefix, WebvhVersion, WebvhWitness,
+    verify_webvh_log, verify_webvh_log_from, webvh_log_url,
 };

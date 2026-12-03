@@ -21,7 +21,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use jmap_did_types::{Did, WebvhError, WebvhLog, verify_webvh_log, webvh_log_url};
+use jmap_did_types::{
+    Did, WebvhError, WebvhLog, WebvhPrefix, verify_webvh_log, verify_webvh_log_from, webvh_log_url,
+};
 use serde_json::Value;
 
 /// 2026-10-20T00:00:00Z, after every fixture's `versionTime`.
@@ -818,4 +820,175 @@ fn log_url_is_none_for_invalid_dids() {
     ] {
         assert_eq!(webvh_log_url(&did(&s)), None, "{s}");
     }
+}
+
+// ------------------------------------------------- resuming from a prefix
+
+/// Where a fixture log is, its DID, the log and the witness file.
+type FixtureLog = (String, Did, Vec<u8>, Option<Vec<u8>>);
+
+/// Every fixture directory with a `did.jsonl` whose first entry names a
+/// DID that parses: where it is, the DID, the log and the witness file.
+fn every_fixture_log() -> Vec<FixtureLog> {
+    let mut logs = Vec::new();
+    for scenario in fs::read_dir(fixtures()).unwrap() {
+        let scenario = scenario.unwrap().path();
+        for implementation in fs::read_dir(&scenario).unwrap() {
+            let dir = implementation.unwrap().path();
+            if !dir.join("did.jsonl").exists() {
+                continue;
+            }
+            let log = read(&dir.join("did.jsonl"));
+            let witness = dir
+                .join("did-witness.json")
+                .exists()
+                .then(|| read(&dir.join("did-witness.json")));
+            let first = log.split(|&b| b == b'\n').next().unwrap();
+            let Some(did) = serde_json::from_slice::<Value>(first)
+                .ok()
+                .and_then(|e| e["state"]["id"].as_str()?.parse().ok())
+            else {
+                continue;
+            };
+            logs.push((dir.display().to_string(), did, log, witness));
+        }
+    }
+    assert!(logs.len() >= 80, "{} logs", logs.len());
+    logs
+}
+
+/// The log's first `k` lines, each with its LF.
+fn first_lines(log: &[u8], k: usize) -> Vec<u8> {
+    log.split_inclusive(|&b| b == b'\n')
+        .take(k)
+        .flatten()
+        .copied()
+        .collect()
+}
+
+/// Clocks before, between and after the suite's `versionTime`s
+/// (2000-01-01, -02 and -03 at midnight).
+fn clocks() -> [SystemTime; 4] {
+    let created = 946_684_800;
+    [
+        UNIX_EPOCH + Duration::from_secs(created - 5 * 60 - 1),
+        UNIX_EPOCH + Duration::from_secs(created + 43_200),
+        UNIX_EPOCH + Duration::from_secs(created + 86_400 + 43_200),
+        now(),
+    ]
+}
+
+/// For every fixture log, every split point, the prefix taken with and
+/// without the witness file, and every clock: resuming gives what
+/// verifying the whole log gives, and returns the prefix a walk from the
+/// first entry returns.
+#[test]
+fn resuming_at_every_split_point_equals_verifying_the_whole_log() {
+    let mut checks = 0;
+    for (context, did, log, witness) in every_fixture_log() {
+        let count = log.split_inclusive(|&b| b == b'\n').count();
+        for k in 0..=count {
+            let head = first_lines(&log, k);
+            for prefix_witness in [None, witness.as_deref()] {
+                let prefix = if k == 0 {
+                    WebvhPrefix::new()
+                } else {
+                    match verify_webvh_log_from(
+                        &WebvhPrefix::new(),
+                        &did,
+                        &head,
+                        prefix_witness,
+                        now(),
+                    ) {
+                        Ok((_, prefix)) => prefix,
+                        Err(_) => continue,
+                    }
+                };
+                for clock in clocks() {
+                    let context = format!("{context} k={k} clock={clock:?}");
+                    let witness = witness.as_deref();
+                    let full = verify_webvh_log(&did, &log, witness, clock);
+                    let from_empty =
+                        verify_webvh_log_from(&WebvhPrefix::new(), &did, &log, witness, clock);
+                    let resumed = verify_webvh_log_from(&prefix, &did, &log, witness, clock);
+                    assert_eq!(
+                        resumed.as_ref().map(|(log, _)| log),
+                        full.as_ref(),
+                        "{context}"
+                    );
+                    if let (Ok((log, resumed)), Ok((_, from_empty))) = (&resumed, &from_empty) {
+                        // A clock that makes a prefix entry invalid keeps
+                        // the prefix, which a later clock can resume from.
+                        let expected = match log.invalid_entry() {
+                            Some((i, WebvhError::InvalidVersionTime))
+                                if i < prefix.entry_count() =>
+                            {
+                                &prefix
+                            }
+                            _ => from_empty,
+                        };
+                        assert_eq!(
+                            (resumed.entry_count(), resumed.latest_version_id()),
+                            (expected.entry_count(), expected.latest_version_id()),
+                            "{context}"
+                        );
+                    }
+                    checks += 1;
+                }
+            }
+        }
+    }
+    assert!(checks >= 500, "{checks} checks");
+}
+
+/// A prefix applies only to a log that begins with its entries byte for
+/// byte. An earlier entry altered in its content, or in its proof alone
+/// (which `entryHash` does not cover), a shorter log, and a DID with
+/// another SCID are each refused, and verifying from the first entry
+/// finds the altered entry invalid.
+#[test]
+fn a_changed_earlier_entry_does_not_resume() {
+    let log = read(&fixtures().join("multi-update/ts/did.jsonl"));
+    let created = created_did(&log);
+    let (_, prefix) = verify_webvh_log_from(
+        &WebvhPrefix::new(),
+        &created,
+        &first_lines(&log, 2),
+        None,
+        now(),
+    )
+    .unwrap();
+    assert_eq!(prefix.entry_count(), 2);
+    let text = String::from_utf8(log.clone()).unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+
+    // Content: the second entry's versionTime moves by a second.
+    let content = lines[1].replacen("2000-01-02T00:00:00Z", "2000-01-02T00:00:01Z", 1);
+    // Proof: the last character of the second entry's proofValue changes.
+    let entry: Value = serde_json::from_str(lines[1]).unwrap();
+    let proof_value = entry["proof"][0]["proofValue"].as_str().unwrap();
+    let last = if proof_value.ends_with('2') { '3' } else { '2' };
+    let swapped = format!("{}{last}", &proof_value[..proof_value.len() - 1]);
+    let proof = lines[1].replacen(proof_value, &swapped, 1);
+    for (what, altered) in [("content", content), ("proof", proof)] {
+        assert_ne!(altered, lines[1], "{what}");
+        let changed = format!("{}\n{altered}\n{}\n", lines[0], lines[2]);
+        assert_eq!(
+            verify_webvh_log_from(&prefix, &created, changed.as_bytes(), None, now()).err(),
+            Some(WebvhError::PrefixMismatch),
+            "{what}"
+        );
+        let full = verify_webvh_log(&created, changed.as_bytes(), None, now()).unwrap();
+        assert_eq!(full.invalid_entry().map(|(i, _)| i), Some(1), "{what}");
+    }
+
+    assert_eq!(
+        verify_webvh_log_from(&prefix, &created, &first_lines(&log, 1), None, now()).err(),
+        Some(WebvhError::PrefixMismatch)
+    );
+    let other = did(&format!("did:webvh:{SCID}:example.com"));
+    assert_eq!(
+        verify_webvh_log_from(&prefix, &other, &log, None, now()).err(),
+        Some(WebvhError::PrefixMismatch)
+    );
 }

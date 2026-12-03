@@ -74,6 +74,12 @@ assert_eq!(cap.key_custody, Some(KeyCustody::User));
   remember for rollback detection. `WebvhLog::current` is the version
   plain resolution returns: none when a later entry is invalid or the
   DID is deactivated.
+- `verify_webvh_log_from` verifies a log that has grown from the
+  `WebvhPrefix` its earlier verification returned, stepping only the new
+  entries, and returns what `verify_webvh_log` would. The prefix's
+  entries are compared by their bytes (`WebvhError::PrefixMismatch` when
+  they differ); witness approvals and the clock are checked over the
+  whole log every time.
 - `#[non_exhaustive]` on every public type, an `extra` map for unknown
   fields, no async, `#[forbid(unsafe_code)]`.
 

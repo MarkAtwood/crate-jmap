@@ -37,6 +37,11 @@
 //!
 //! Fetching the log and witness file is the caller's job; this module
 //! does no I/O.
+//!
+//! A log only grows, so a caller that keeps the [`WebvhPrefix`] of a log
+//! it verified can verify a longer copy with [`verify_webvh_log_from`],
+//! which steps only the new entries and gives what [`verify_webvh_log`]
+//! would.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -234,6 +239,10 @@ pub enum WebvhError {
     MalformedWitnessFile,
     /// No valid entry's `state.id` is the DID being resolved.
     DidNotInLog,
+    /// The log does not begin with the entries of the [`WebvhPrefix`]
+    /// handed to [`verify_webvh_log_from`], or the DID has another SCID.
+    /// Only that function returns it.
+    PrefixMismatch,
 }
 
 impl fmt::Display for WebvhError {
@@ -263,6 +272,9 @@ impl fmt::Display for WebvhError {
             Self::DidNotInLog => {
                 f.write_str("no valid did:webvh log entry is for the DID being resolved")
             }
+            Self::PrefixMismatch => {
+                f.write_str("did:webvh log does not begin with the verified prefix")
+            }
         }
     }
 }
@@ -279,6 +291,8 @@ impl std::error::Error for WebvhError {}
 /// The parallel `did:web` document a controller may publish is outside
 /// the log and is not consulted.
 ///
+/// This is [`verify_webvh_log_from`] from an empty [`WebvhPrefix`].
+///
 /// # Errors
 ///
 /// Returns a [`WebvhError`] when `did` is not a `did:webvh` DID, the log
@@ -291,6 +305,104 @@ pub fn verify_webvh_log(
     witness_file: Option<&[u8]>,
     now: SystemTime,
 ) -> Result<WebvhLog, WebvhError> {
+    verify_webvh_log_from(&WebvhPrefix::new(), did, log, witness_file, now).map(|(log, _)| log)
+}
+
+/// The entries of a `did:webvh` log that passed every per-entry check,
+/// from the first, and the state the next entry is checked against, so
+/// that [`verify_webvh_log_from`] can verify a longer copy of the log
+/// without stepping these entries again.
+///
+/// It holds the parameters in effect, the last `versionId`, `versionTime`
+/// and `state.id`, each entry's version and witness requirement, and a
+/// SHA-256 over the entries' bytes. Witness approvals are not part of it:
+/// they are checked again over the whole log on every call (see
+/// [`verify_webvh_log_from`]). [`WebvhPrefix::new`] is the empty prefix,
+/// from which verification starts at the first entry.
+#[non_exhaustive]
+#[derive(Clone, Default)]
+pub struct WebvhPrefix {
+    walk: Walk,
+    verified: Vec<(WebvhVersion, Option<WebvhWitness>)>,
+    /// SHA-256 over each entry's length (8 octets, big-endian) and bytes.
+    lines: Sha256,
+}
+
+impl WebvhPrefix {
+    /// The empty prefix: no entry verified yet.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// How many entries, from the first, the prefix covers.
+    pub fn entry_count(&self) -> usize {
+        self.verified.len()
+    }
+
+    /// The `versionId` of the prefix's last entry, or `None` when it is
+    /// empty.
+    pub fn latest_version_id(&self) -> Option<&str> {
+        self.verified.last().map(|(v, _)| v.version_id.as_str())
+    }
+}
+
+impl fmt::Debug for WebvhPrefix {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("WebvhPrefix")
+            .field("scid", &self.walk.scid)
+            .field("entry_count", &self.entry_count())
+            .field("latest_version_id", &self.latest_version_id())
+            .finish_non_exhaustive()
+    }
+}
+
+/// Feeds one entry into a [`WebvhPrefix`]'s digest.
+fn hash_line(hasher: &mut Sha256, line: &[u8]) {
+    hasher.update((line.len() as u64).to_be_bytes());
+    hasher.update(line);
+}
+
+/// [`verify_webvh_log`] of a log whose first entries `prefix` covers.
+/// Those entries are compared with the prefix by their bytes and not
+/// stepped again; only the entries after them are. The result is what
+/// [`verify_webvh_log`] returns for the same arguments, with the prefix
+/// of this log, to resume from when it grows again. Both functions run
+/// this one walk, [`verify_webvh_log`] from the empty prefix.
+///
+/// Checked again over the whole log on every call:
+///
+/// - witness approvals. The witness proofs file is replaced, not
+///   appended to, and a proof for a later `versionId` approves the
+///   entries before it, so an entry's witnessing can change while the
+///   entry does not. The prefix keeps each entry's witness requirement
+///   and no approval, and the threshold check runs over every entry
+///   against `witness_file`, as it does from the empty prefix. Keying
+///   the prefix on a hash of the witness file instead would refuse to
+///   resume whenever the file changed, which is whenever a witnessed log
+///   grows. The repeated check costs one witness proof verification per
+///   proof in the file while witnesses are active, and nothing when they
+///   are not;
+/// - `versionTime` against `now`. Only the prefix's last `versionTime` is
+///   compared with `now`, since they strictly increase; when it is too
+///   far ahead, the first prefix entry that is becomes the invalid one,
+///   as the walk from the first entry would find, and the prefix
+///   returned is `prefix` itself, which still holds under a later clock;
+/// - that some valid entry's `state.id` is `did`.
+///
+/// # Errors
+///
+/// Returns [`WebvhError::PrefixMismatch`] when `prefix` is not empty and
+/// the log does not begin with its entries (it is shorter, or one of
+/// them differs in any byte, a proof included), or `did` carries another
+/// SCID; the caller then verifies the log with [`verify_webvh_log`].
+/// Otherwise returns what [`verify_webvh_log`] returns.
+pub fn verify_webvh_log_from(
+    prefix: &WebvhPrefix,
+    did: &Did,
+    log: &[u8],
+    witness_file: Option<&[u8]>,
+    now: SystemTime,
+) -> Result<(WebvhLog, WebvhPrefix), WebvhError> {
     let did_scid = webvh_scid(did.as_str()).ok_or(WebvhError::InvalidDid)?;
     let lines: Vec<&[u8]> = log
         .split(|&b| b == b'\n')
@@ -300,18 +412,49 @@ pub fn verify_webvh_log(
         return Err(WebvhError::EmptyLog);
     }
 
-    let mut walk = Walk::default();
-    let mut verified: Vec<(WebvhVersion, Option<WebvhWitness>)> = Vec::new();
-    let mut invalid = None;
-    for (index, line) in lines.iter().enumerate() {
-        match walk.step(index, line, did_scid, now) {
-            Ok(step) => verified.push(step),
-            Err(error) => {
-                invalid = Some((index, error));
-                break;
-            }
+    let resumed = prefix.entry_count();
+    let mut hasher = Sha256::new();
+    if resumed > 0 {
+        if did_scid != prefix.walk.scid || lines.len() < resumed {
+            return Err(WebvhError::PrefixMismatch);
+        }
+        for line in &lines[..resumed] {
+            hash_line(&mut hasher, line);
+        }
+        if hasher.clone().finalize() != prefix.lines.clone().finalize() {
+            return Err(WebvhError::PrefixMismatch);
         }
     }
+
+    let mut next = prefix.clone();
+    let mut invalid = None;
+    let allowed = latest_allowed(now);
+    let mut verified = if next.walk.version_time.is_some_and(|last| last > allowed) {
+        // versionTime strictly increases, so the entries before the first
+        // one past `now` are valid and the walk would stop at that one.
+        let index = next
+            .verified
+            .iter()
+            .position(|(v, _)| parse_version_time(&v.version_time).is_none_or(|t| t > allowed))
+            .unwrap_or(resumed);
+        invalid = Some((index, WebvhError::InvalidVersionTime));
+        next.verified[..index].to_vec()
+    } else {
+        next.lines = hasher;
+        for (index, line) in lines.iter().enumerate().skip(resumed) {
+            match next.walk.step(index, line, did_scid, now) {
+                Ok(step) => {
+                    next.verified.push(step);
+                    hash_line(&mut next.lines, line);
+                }
+                Err(error) => {
+                    invalid = Some((index, error));
+                    break;
+                }
+            }
+        }
+        next.verified.clone()
+    };
 
     if let Some(index) = first_unwitnessed(&verified, witness_file) {
         let error = if witness_file.is_some_and(|f| parse_witness_file(f).is_none()) {
@@ -332,12 +475,13 @@ pub fn verify_webvh_log(
     if !versions.iter().chain(std::iter::once(&latest)).any(is_did) {
         return Err(WebvhError::DidNotInLog);
     }
-    Ok(WebvhLog {
-        scid: walk.scid,
+    let log = WebvhLog {
+        scid: next.walk.scid.clone(),
         earlier: versions,
         latest,
         invalid,
-    })
+    };
+    Ok((log, next))
 }
 
 /// The HTTPS URL of a `did:webvh` DID's `did.jsonl` log, by the v1.0
@@ -397,7 +541,7 @@ pub fn webvh_log_url(did: &Did) -> Option<String> {
 }
 
 /// State carried from one log entry to the next.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Walk {
     scid: String,
     version_id: String,
@@ -416,6 +560,8 @@ impl Walk {
         did_scid: &str,
         now: SystemTime,
     ) -> Result<(WebvhVersion, Option<WebvhWitness>), WebvhError> {
+        #[cfg(test)]
+        tests::STEPS.with(|steps| steps.set(steps.get() + 1));
         let Ok(Value::Object(mut entry)) = serde_json::from_slice::<Value>(line) else {
             return Err(WebvhError::MalformedEntry);
         };
@@ -962,4 +1108,57 @@ fn percent_decode(s: &str) -> Option<Vec<u8>> {
         }
     }
     Some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::path::Path;
+
+    use super::*;
+
+    thread_local! {
+        /// Entries [`Walk::step`] has checked on this thread.
+        pub(super) static STEPS: Cell<usize> = const { Cell::new(0) };
+    }
+
+    fn steps() -> usize {
+        STEPS.with(Cell::get)
+    }
+
+    /// Resuming from the prefix of a log's first two entries steps only
+    /// the third (DIF did:webvh test suite, multi-update/ts).
+    #[test]
+    fn resuming_steps_only_the_new_entries() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/webvh/multi-update/ts/did.jsonl");
+        let log = std::fs::read(&path).unwrap();
+        let first: Value =
+            serde_json::from_slice(log.split(|&b| b == b'\n').next().unwrap()).unwrap();
+        let did: Did = first["state"]["id"].as_str().unwrap().parse().unwrap();
+        let two: Vec<u8> = log
+            .split_inclusive(|&b| b == b'\n')
+            .take(2)
+            .flatten()
+            .copied()
+            .collect();
+        let now = UNIX_EPOCH + Duration::from_secs(1_792_454_400);
+
+        let before = steps();
+        let (_, prefix) =
+            verify_webvh_log_from(&WebvhPrefix::new(), &did, &two, None, now).unwrap();
+        assert_eq!(steps() - before, 2);
+        assert_eq!(prefix.entry_count(), 2);
+
+        let before = steps();
+        let (resumed, longer) = verify_webvh_log_from(&prefix, &did, &log, None, now).unwrap();
+        assert_eq!(steps() - before, 1);
+        assert_eq!(longer.entry_count(), 3);
+        assert_eq!(resumed, verify_webvh_log(&did, &log, None, now).unwrap());
+
+        // The same log again steps nothing.
+        let before = steps();
+        verify_webvh_log_from(&longer, &did, &log, None, now).unwrap();
+        assert_eq!(steps() - before, 0);
+    }
 }

@@ -136,6 +136,7 @@ pub jmap_did_types::WebvhError::InvalidVersionTime
 pub jmap_did_types::WebvhError::MalformedEntry
 pub jmap_did_types::WebvhError::MalformedWitnessFile
 pub jmap_did_types::WebvhError::PreRotation
+pub jmap_did_types::WebvhError::PrefixMismatch
 pub jmap_did_types::WebvhError::ScidMismatch
 pub jmap_did_types::WebvhError::UnsupportedMethod
 pub jmap_did_types::WebvhError::WitnessThreshold
@@ -303,6 +304,17 @@ pub fn jmap_did_types::WebvhParameters::eq(&self, &jmap_did_types::WebvhParamete
 impl core::fmt::Debug for jmap_did_types::WebvhParameters
 pub fn jmap_did_types::WebvhParameters::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::StructuralPartialEq for jmap_did_types::WebvhParameters
+#[non_exhaustive] pub struct jmap_did_types::WebvhPrefix
+impl jmap_did_types::WebvhPrefix
+pub fn jmap_did_types::WebvhPrefix::entry_count(&self) -> usize
+pub fn jmap_did_types::WebvhPrefix::latest_version_id(&self) -> core::option::Option<&str>
+pub fn jmap_did_types::WebvhPrefix::new() -> Self
+impl core::clone::Clone for jmap_did_types::WebvhPrefix
+pub fn jmap_did_types::WebvhPrefix::clone(&self) -> jmap_did_types::WebvhPrefix
+impl core::default::Default for jmap_did_types::WebvhPrefix
+pub fn jmap_did_types::WebvhPrefix::default() -> jmap_did_types::WebvhPrefix
+impl core::fmt::Debug for jmap_did_types::WebvhPrefix
+pub fn jmap_did_types::WebvhPrefix::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 #[non_exhaustive] pub struct jmap_did_types::WebvhVersion
 pub jmap_did_types::WebvhVersion::document: serde_json::value::Value
 pub jmap_did_types::WebvhVersion::parameters: jmap_did_types::WebvhParameters
@@ -331,4 +343,5 @@ impl core::marker::StructuralPartialEq for jmap_did_types::WebvhWitness
 pub const jmap_did_types::JMAP_DID_URI: &str
 pub fn jmap_did_types::verify_plc_audit_log(&jmap_did_types::Did, &[u8]) -> core::result::Result<jmap_did_types::PlcStatus, jmap_did_types::PlcError>
 pub fn jmap_did_types::verify_webvh_log(&jmap_did_types::Did, &[u8], core::option::Option<&[u8]>, std::time::SystemTime) -> core::result::Result<jmap_did_types::WebvhLog, jmap_did_types::WebvhError>
+pub fn jmap_did_types::verify_webvh_log_from(&jmap_did_types::WebvhPrefix, &jmap_did_types::Did, &[u8], core::option::Option<&[u8]>, std::time::SystemTime) -> core::result::Result<(jmap_did_types::WebvhLog, jmap_did_types::WebvhPrefix), jmap_did_types::WebvhError>
 pub fn jmap_did_types::webvh_log_url(&jmap_did_types::Did) -> core::option::Option<alloc::string::String>

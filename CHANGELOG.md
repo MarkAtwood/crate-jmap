@@ -14,6 +14,15 @@ wire behaviour that a conforming peer can observe.
 
 ### Added
 
+- **jmap-did-types**: `verify_webvh_log_from` and `WebvhPrefix`. A
+  did:webvh log verified once can be verified again, when it has grown,
+  from the prefix its verification returned, stepping only the new
+  entries; the result is what `verify_webvh_log` returns, which is now
+  the same walk from an empty prefix. The prefix's entries are compared
+  by their bytes; witness approvals and `versionTime` against the clock
+  are checked over the whole log on every call.
+  `WebvhError::PrefixMismatch`, returned only by `verify_webvh_log_from`,
+  says the log does not begin with the prefix's entries.
 - **jmap-chat-types**: `ChatCapability::system_chat_id`, the optional
   server-set `systemChatId` of draft-atwood-jmap-chat-00 §Account-Level
   Capability Object (jmap-chat-spec 62df8e8): the id of the account's
