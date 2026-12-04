@@ -21,7 +21,7 @@ available from the crate root (e.g. `jmap_chat_types::Chat`).
 | `chat` | `Chat`, `ChatKind`, `ChatMember`, `ChannelPermission`, `ChatBan` |
 | `message` | `Message`, `Attachment`, `Mention`, `MessageAction`, `Reaction`, `MessageRevision`, `DeliveryReceipt`, `DeliveryState`, `ReadDisposition` |
 | `space` | `Space`, `SpaceRole`, `SpaceMember`, `Category`, `SpaceInvite`, `SpaceBan` |
-| `contact` | `ChatContact`, `Endpoint` |
+| `contact` | `ChatContact`, `ChatContactDevice`, `Trust`, `ComparisonCodeCovers`, `Endpoint` |
 | `position` | `ReadPosition` |
 | `presence` | `Presence`, `PresenceStatus` |
 | `emoji` | `CustomEmoji` |

@@ -17,7 +17,9 @@
 
 use jmap_types::{Id, Urgency, impl_string_enum};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
+use crate::contact::ChatContactDevice;
 use crate::message::BodyType;
 
 /// Capability URI for core JMAP Chat support (draft-atwood-jmap-chat-00 §3).
@@ -199,6 +201,16 @@ pub struct ChatCapability {
     /// it again after the owner destroys it, and then updates this id.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub system_chat_id: Option<Id>,
+    /// What the owner's contacts compare to verify the owner
+    /// (draft-atwood-jmap-chat-00 §Account-Level Capability Object and
+    /// §`OwnIdentity`).
+    ///
+    /// Server-set and read-only. `None` when the server has no view of the
+    /// owner's end-to-end credentials, for example a relay. It changes
+    /// when the owner's identity or devices change, and the Session's
+    /// `state` changes with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own_identity: Option<OwnIdentity>,
     /// Whether this is an owner or a federation peer account
     /// (draft-atwood-jmap-chat-federation-00 §Account-Level Capability).
     ///
@@ -224,6 +236,45 @@ pub struct ChatCapability {
     /// `SetError` (RFC 8620 §5.3) at `Chat/set` and `Space/set` time.
     /// Servers that still emit them will round-trip the values
     /// harmlessly through `extra`.
+    #[serde(flatten, default, skip_serializing_if = "serde_json::Map::is_empty")]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// What the owner's contacts compare to verify the owner
+/// (draft-atwood-jmap-chat-00 §`OwnIdentity`), carried as
+/// [`ChatCapability::own_identity`].
+///
+/// The owner's side of the codes that `ChatContact.comparisonCode` and
+/// each [`ChatContactDevice`] `fingerprint` give for a contact. Read-only:
+/// nothing in a `/set` changes it.
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OwnIdentity {
+    /// The `comparisonCode` property (draft-atwood-jmap-chat-00
+    /// §`OwnIdentity`).
+    ///
+    /// The owner's own part of a comparison code, in the display form the
+    /// specification of the owner's credential type defines; clients MUST
+    /// display it unchanged. A contact whose `comparisonCodeCovers` is
+    /// `"owner"` sees exactly this value. `None` when the owner has no
+    /// identity of the kind a code compares.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comparison_code: Option<String>,
+    /// The `devices` property (draft-atwood-jmap-chat-00 §`OwnIdentity`).
+    ///
+    /// The owner's own devices that are now members of any of the owner's
+    /// Chats, shaped as `ChatContact.devices`. Each carries
+    /// [`ChatContactDevice::is_this_device`], and exactly one has it `true`
+    /// when the device the client is talking to is among them; `verified`
+    /// is `false` and nothing here sets it. Absent on the wire reads as
+    /// empty; always serialized.
+    #[serde(default)]
+    pub devices: BTreeMap<Id, ChatContactDevice>,
+    /// Catch-all for vendor / site / private extension fields not covered
+    /// by the typed fields above. Preserves unknown fields across
+    /// deserialize/serialize round-trip per workspace extras-preservation
+    /// policy (see workspace AGENTS.md).
     #[serde(flatten, default, skip_serializing_if = "serde_json::Map::is_empty")]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }

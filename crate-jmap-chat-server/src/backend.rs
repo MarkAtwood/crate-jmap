@@ -873,6 +873,43 @@ pub trait ChatStore: ChatEvents {
     /// unchanged. State and change log follow
     /// [`create_object`](Self::create_object) ("State and change log"); an
     /// `Ok(None)` return still advances the state.
+    ///
+    /// # `ChatContact` verification
+    ///
+    /// draft-atwood-jmap-chat-00 §Verifying a Contact. The handler passes
+    /// a `ChatContact` patch only after refusing the shapes it can judge
+    /// alone (see [`crate::handle_contact_set`]), so `verified:
+    /// true` arrives with a String `verifiedComparisonCode`, and
+    /// `devices/<id>/verified: true` with a String
+    /// `devices/<id>/verifiedFingerprint`. Under the same lock as the
+    /// write, so that the code cannot move between check and write, the
+    /// implementor MUST refuse with [`SetErrorType::InvalidProperties`]
+    /// and a `properties` list:
+    ///
+    /// - `verified: true` on a contact with no `comparisonCode`, naming
+    ///   `verified`;
+    /// - a `verifiedComparisonCode` not equal octet for octet to the
+    ///   `comparisonCode` it would now return, naming
+    ///   `verifiedComparisonCode`;
+    /// - `verified: true` when `comparisonCodeCovers` is not `"both"` or
+    ///   `"contact"`, naming `verified`: a code covering only the owner
+    ///   verifies nothing about the contact;
+    /// - a `devices/<id>/...` path naming a device not in `devices`,
+    ///   naming the path;
+    /// - `devices/<id>/verified: true` on a device with no `fingerprint`,
+    ///   naming `devices/<id>/verified`;
+    /// - a `devices/<id>/verifiedFingerprint` not equal octet for octet to
+    ///   that device's `fingerprint`, naming the path.
+    ///
+    /// It never stores `verifiedComparisonCode` or `verifiedFingerprint`.
+    /// Setting `verified` to `true` while `trust` is `"changed"` first
+    /// accepts the identity the contact now presents, a side effect only
+    /// the backend can perform: it records that identity as the contact's,
+    /// and devices presenting it become `"verified"` while any still
+    /// presenting the earlier one become `"changed"`. The backend
+    /// recomputes `trust` and each device's `trust` after a verification
+    /// and returns the updated record as `Some`, so that `updated` carries
+    /// those server-set changes (RFC 8620 §5.3).
     fn update_object<O: SetObject + Send + Sync>(
         &self,
         caller: &Self::CallerCtx,

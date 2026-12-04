@@ -179,14 +179,14 @@ pub use capability::{
     ChatCalendarsCapability, ChatCapability, ChatCapabilityRole, ChatFilenodeCapability,
     ChatPushCapability, ChatTasksCapability, JMAP_CHAT_CALENDARS_URI, JMAP_CHAT_DID_URI,
     JMAP_CHAT_FILENODE_URI, JMAP_CHAT_PUSH_URI, JMAP_CHAT_TASKS_URI, JMAP_CHAT_URI,
-    JMAP_CHAT_WEBSOCKET_URI, MANDATORY_DID_METHODS, may_advertise_chat_did,
+    JMAP_CHAT_WEBSOCKET_URI, MANDATORY_DID_METHODS, OwnIdentity, may_advertise_chat_did,
 };
 pub use chat::{
     ChannelPermission, ChannelPermissionTargetType, Chat, ChatBan, ChatKind, ChatMember,
     ChatMemberRole,
 };
 pub use clearable::Clearable;
-pub use contact::{ChatContact, Endpoint};
+pub use contact::{ChatContact, ChatContactDevice, ComparisonCodeCovers, Endpoint, Trust};
 pub use emoji::CustomEmoji;
 pub use ephemeral::{
     ChatPresenceEvent, ChatStreamDisable, ChatStreamEnable, ChatTypingEvent, EphemeralDataType,

@@ -501,6 +501,16 @@ or a backend that wraps it, uses:
 
 - **Direct chat deduplication is eventually consistent.** The `Chat/set` create handler uses optimistic create-then-validate to detect duplicate Direct chats. Under concurrent load two clients may both successfully create the same Direct chat; the loser's write is rolled back and it receives `alreadyExists`, but the duplicate briefly exists. Backends can eliminate this window by enforcing uniqueness atomically in `create_object`.
 - **`Space/join` TOCTOU window.** After a successful join write, the handler re-reads the member list to detect concurrent joins. There is a brief window between the write and the re-read during which a second concurrent join can succeed. Both joiners will detect the race, but the loser's join is rolled back, not the winner's — so the final state is consistent.
+- **Verifying a contact is half the backend's.** `ChatContact/set`
+  refuses the verification shapes it can judge from the patch alone (a
+  device path other than `devices/<id>/verified` and
+  `devices/<id>/verifiedFingerprint`, a missing echo, an echo without
+  `verified: true`); comparing the echo with the stored `comparisonCode`
+  or `fingerprint`, refusing a code that covers only the owner, never
+  storing the echo, accepting a changed identity and recomputing `trust`
+  are the backend's `update_object`, under the lock of the write (draft
+  §Verifying a Contact). The reference `MemoryBackend` has no end-to-end
+  layer and works from the trust values stored with the contact.
 - **Draft spec only.** `draft-atwood-jmap-chat` has not been submitted to the IETF; wire format and method semantics may change.
 
 ## Crate family

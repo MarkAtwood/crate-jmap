@@ -213,10 +213,33 @@ pub async fn handle_contact_changes<B: ChatBackend>(
 /// `existingId` (see the `ChatContact` uniqueness contract on
 /// [`ChatStore::create_object`](crate::ChatStore::create_object)).
 ///
-/// `destroy` is rejected with `forbidden`. `update` supports `blocked`
-/// and `displayName`; `id`, `identity`, `firstSeenAt`, `lastSeenAt` are
-/// immutable or server-set and rejected in updates unless identical to the stored value (RFC 8620 §5.3); an
-/// empty patch is a no-op success.
+/// `destroy` is rejected with `forbidden`. `update` supports `blocked`,
+/// `displayName`, `verified` with `verifiedComparisonCode`, and
+/// `devices/<id>/verified` with `devices/<id>/verifiedFingerprint`
+/// (§ChatContact/set, §Verifying a Contact); `id`, `identity`,
+/// `firstSeenAt`, `lastSeenAt` and the other server-set properties are
+/// rejected in updates unless identical to the stored value (RFC 8620
+/// §5.3); an empty patch is a no-op success.
+///
+/// The handler refuses with `invalidProperties`, naming the path:
+///
+/// - any other `devices` key: `devices` itself, `devices/<id>`, or a
+///   device property other than `verified` and `verifiedFingerprint`
+///   (`trust`, `fingerprint`, `isThisDevice`);
+/// - `verified` or `devices/<id>/verified` that is not a Boolean, and
+///   `verifiedComparisonCode` or `devices/<id>/verifiedFingerprint` that
+///   is not a String;
+/// - `verified: true` without `verifiedComparisonCode`, and
+///   `devices/<id>/verified: true` without its `verifiedFingerprint`, each
+///   naming the missing echo;
+/// - `verifiedComparisonCode` or a `verifiedFingerprint` without the
+///   matching `verified: true`.
+///
+/// The checks against the stored contact (the echo equal to the current
+/// `comparisonCode` or `fingerprint`, a code that covers the contact, a
+/// listed device with a fingerprint) and accepting a changed identity are
+/// the backend's, under the lock of the write: see the `ChatContact`
+/// contract on [`ChatStore::update_object`](crate::ChatStore::update_object).
 ///
 /// Returns `(response_args, extra_invocations)`. The extra list is always empty.
 ///
@@ -429,13 +452,15 @@ async fn update_one<B: ChatBackend>(
         }
     }
 
-    // draft-atwood-jmap-chat-00 §ChatContact/set:
-    // "update supports: blocked, displayName.", the client-settable
-    // properties that are not immutable.
+    // draft-atwood-jmap-chat-00 §ChatContact/set: "update supports:
+    // blocked, displayName, priorIdentities, verified with
+    // verifiedComparisonCode, and, for a device in devices,
+    // devices/<id>/verified with devices/<id>/verifiedFingerprint."
     //
-    // Project the patch onto that set so that unknown wire fields
-    // are silently dropped rather than reaching
-    // `backend.update_object`.
+    // Refuse the device paths a client may not patch and the shapes of
+    // §Verifying a Contact that need no stored object, then project the
+    // patch onto the client-settable set so that unknown wire fields are
+    // silently dropped rather than reaching `backend.update_object`.
     let Value::Object(mut patch_map) = patch_val else {
         acc.not_updated.insert(
             id_str,
@@ -443,7 +468,18 @@ async fn update_one<B: ChatBackend>(
         );
         return Ok(false);
     };
-    patch_map.retain(|field, _| is_client_updatable::<ChatContact>(field));
+    let refused = refused_verify_paths(&patch_map);
+    if !refused.is_empty() {
+        acc.not_updated.insert(
+            id_str,
+            json!({ "type": "invalidProperties", "properties": refused }),
+        );
+        return Ok(false);
+    }
+    patch_map.retain(|field, _| {
+        device_patch_path(field).is_some()
+            || (field != "devices" && is_client_updatable::<ChatContact>(field))
+    });
     let clean_patch = patch_map;
     if clean_patch.is_empty() {
         acc.not_updated.insert(
@@ -480,6 +516,87 @@ async fn update_one<B: ChatBackend>(
             Ok(false)
         }
     }
+}
+
+/// The device property a `ChatContact/set` patch key names, when it is one
+/// a client may set: `devices/<id>/verified` or
+/// `devices/<id>/verifiedFingerprint` (draft-atwood-jmap-chat-00
+/// §ChatContact/set). Returns `(id, property)`.
+fn device_patch_path(key: &str) -> Option<(&str, &str)> {
+    let rest = key.strip_prefix("devices/")?;
+    let (id, prop) = rest.split_once('/')?;
+    (!id.is_empty() && matches!(prop, "verified" | "verifiedFingerprint")).then_some((id, prop))
+}
+
+/// The keys of a `ChatContact/set` update patch that §ChatContact/set and
+/// §Verifying a Contact refuse without looking at the stored contact,
+/// sorted. Empty when the patch passes.
+///
+/// draft-atwood-jmap-chat-00 §ChatContact/set: "A patch that sets any
+/// other property of a device, adds or removes a device, or names a device
+/// not in `devices` is rejected with an `invalidProperties` `SetError` naming
+/// the path." §Verifying a Contact: an update setting `verified` to `true`
+/// "MUST also carry `verifiedComparisonCode`", rejected "with an
+/// `invalidProperties` `SetError` naming `verifiedComparisonCode` when that
+/// property is absent", and a device's `verified` patch "MUST also set
+/// `devices/<id>/verifiedFingerprint`. Otherwise the server rejects it
+/// with an `invalidProperties` `SetError` naming
+/// `devices/<id>/verifiedFingerprint`."
+///
+/// An echo without the `verified: true` it confirms is refused too, naming
+/// the echo: it is write-only and means nothing alone. A `null` is not a
+/// Boolean or String here.
+fn refused_verify_paths(patch: &serde_json::Map<String, Value>) -> Vec<String> {
+    let mut refused = std::collections::BTreeSet::new();
+    // (verified value, echo value) under one key: "" for the contact, else
+    // the device Id.
+    let mut pairs: std::collections::BTreeMap<&str, (Option<&Value>, Option<&Value>)> =
+        std::collections::BTreeMap::new();
+    for (key, value) in patch {
+        let (target, prop) = match key.as_str() {
+            "verified" => ("", "verified"),
+            "verifiedComparisonCode" => ("", "verifiedFingerprint"),
+            k if k == "devices" || k.starts_with("devices/") => match device_patch_path(k) {
+                Some(path) => path,
+                None => {
+                    refused.insert(key.clone());
+                    continue;
+                }
+            },
+            _ => continue,
+        };
+        let entry = pairs.entry(target).or_default();
+        if prop == "verified" {
+            entry.0 = Some(value);
+        } else {
+            entry.1 = Some(value);
+        }
+    }
+    for (target, (verified, echo)) in pairs {
+        let (verified_key, echo_key) = if target.is_empty() {
+            ("verified".to_owned(), "verifiedComparisonCode".to_owned())
+        } else {
+            (
+                format!("devices/{target}/verified"),
+                format!("devices/{target}/verifiedFingerprint"),
+            )
+        };
+        if verified.is_some_and(|v| !v.is_boolean()) {
+            refused.insert(verified_key);
+            continue;
+        }
+        let setting_true = verified == Some(&Value::Bool(true));
+        match echo {
+            Some(e) if !e.is_string() || !setting_true => {
+                refused.insert(echo_key);
+            }
+            None if setting_true => {
+                refused.insert(echo_key);
+            }
+            _ => {}
+        }
+    }
+    refused.into_iter().collect()
 }
 
 /// The `destroy` part of `ChatContact/set`: draft §ChatContact/set:

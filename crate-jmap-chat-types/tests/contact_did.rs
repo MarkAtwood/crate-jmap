@@ -8,7 +8,9 @@
 //! draft has no ChatContact JSON example, so the JSON below is written by
 //! hand from that definition and the draft-atwood-jmap-chat-00 §ChatContact
 //! properties, including the server-set `reachable` (Boolean, not
-//! optional) that jmap-chat-spec 97bf3ed added. `did:example:123456789abcdefghi` is the DID Core §3.1
+//! optional) that jmap-chat-spec 97bf3ed added and the owner-set
+//! `verified` (Boolean, default `false`) that jmap-chat-spec 026bcc0
+//! added. `did:example:123456789abcdefghi` is the DID Core §3.1
 //! example DID; DID Core §3.1 ABNF: `did = "did:" method-name ":"
 //! method-specific-id`.
 
@@ -27,6 +29,7 @@ fn contact_with_did_round_trips() {
         "lastSeenAt": "2026-04-01T00:00:00Z",
         "blocked": false,
         "reachable": false,
+        "verified": false,
         "did": "did:example:123456789abcdefghi"
     });
     let c: ChatContact = serde_json::from_value(wire.clone()).expect("deserialize ChatContact");
@@ -53,7 +56,8 @@ fn contact_without_did_omits_it() {
         "firstSeenAt": "2026-01-01T00:00:00Z",
         "lastSeenAt": "2026-04-01T00:00:00Z",
         "blocked": false,
-        "reachable": false
+        "reachable": false,
+        "verified": false
     });
     let c: ChatContact = serde_json::from_value(wire.clone()).expect("deserialize ChatContact");
     assert!(c.did.is_none());
@@ -72,6 +76,7 @@ fn contact_with_non_did_value_is_rejected() {
         "lastSeenAt": "2026-04-01T00:00:00Z",
         "blocked": false,
         "reachable": false,
+        "verified": false,
         "did": "alice@example.com"
     });
     assert!(serde_json::from_value::<ChatContact>(wire).is_err());
@@ -92,6 +97,7 @@ fn did_changed_at_round_trips_typed() {
         "lastSeenAt": "2026-04-01T00:00:00Z",
         "blocked": false,
         "reachable": false,
+        "verified": false,
         "did": "did:example:123456789abcdefghi",
         "didChangedAt": "2026-11-17T12:00:00Z"
     });

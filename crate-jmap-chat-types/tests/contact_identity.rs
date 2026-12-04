@@ -21,7 +21,8 @@ fn identity_is_a_typed_property() {
         "firstSeenAt": "2026-01-01T00:00:00Z",
         "lastSeenAt": "2026-04-01T00:00:00Z",
         "blocked": false,
-        "reachable": false
+        "reachable": false,
+        "verified": false
     });
     let c: ChatContact = serde_json::from_value(wire.clone()).expect("deserialize ChatContact");
     assert!(

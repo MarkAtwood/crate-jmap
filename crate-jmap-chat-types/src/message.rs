@@ -1,5 +1,6 @@
 //! Chat message, attachments, reactions, and delivery state types.
 
+use crate::contact::Trust;
 use jmap_cid_types::Sha256;
 use jmap_types::{Id, UTCDate, impl_string_enum};
 use serde::{Deserialize, Serialize};
@@ -466,6 +467,25 @@ pub struct Message {
     /// The accountId for owner-composed messages, otherwise the
     /// sender's `ChatContact.id`.
     pub sender_id: Id,
+    /// The `senderDeviceId` property (draft-atwood-jmap-chat-00 §Message).
+    ///
+    /// Immutable, server-set. For an inbound message, the Id under which
+    /// the sending device appeared in the sender's
+    /// [`ChatContact::devices`](crate::ChatContact::devices) when the
+    /// message arrived; the device may have left it since. `None` for
+    /// owner-composed messages and wherever the server has no end-to-end
+    /// view of the sender's device.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sender_device_id: Option<Id>,
+    /// The `senderTrust` property (draft-atwood-jmap-chat-00 §Message).
+    ///
+    /// Immutable, server-set: the [`Trust`] of the sending device when the
+    /// message arrived, never rewritten. A client SHOULD prefer the current
+    /// trust of the device named by
+    /// [`sender_device_id`](Self::sender_device_id) while that device is
+    /// listed, and use this otherwise. `None` when `sender_device_id` is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sender_trust: Option<Trust>,
     /// The `chatId` property (draft-atwood-jmap-chat-00 §4.11).
     pub chat_id: Id,
     /// The `body` property (draft-atwood-jmap-chat-00 §4.11).
@@ -650,6 +670,8 @@ impl Message {
             id,
             sender_msg_id,
             sender_id,
+            sender_device_id: None,
+            sender_trust: None,
             chat_id,
             body: body.into(),
             body_type: body_type.into(),

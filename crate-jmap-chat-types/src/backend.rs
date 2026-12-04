@@ -70,6 +70,10 @@ pub enum MessageProperty {
     SenderMsgId,
     /// The `senderId` property (draft-atwood-jmap-chat-00 §4.11).
     SenderId,
+    /// The `senderDeviceId` property (draft-atwood-jmap-chat-00 §Message).
+    SenderDeviceId,
+    /// The `senderTrust` property (draft-atwood-jmap-chat-00 §Message).
+    SenderTrust,
     /// The `chatId` property (draft-atwood-jmap-chat-00 §4.11).
     ChatId,
     /// The `body` property (draft-atwood-jmap-chat-00 §4.11).
@@ -180,6 +184,18 @@ pub enum ChatContactProperty {
     StatusEmoji,
     /// The `endpoints` property (draft-atwood-jmap-chat-00 §4.8).
     Endpoints,
+    /// The `comparisonCode` property (draft-atwood-jmap-chat-00
+    /// §`ChatContact`).
+    ComparisonCode,
+    /// The `comparisonCodeCovers` property (draft-atwood-jmap-chat-00
+    /// §`ChatContact`).
+    ComparisonCodeCovers,
+    /// The `trust` property (draft-atwood-jmap-chat-00 §`ChatContact`).
+    Trust,
+    /// The `verified` property (draft-atwood-jmap-chat-00 §`ChatContact`).
+    Verified,
+    /// The `devices` property (draft-atwood-jmap-chat-00 §`ChatContact`).
+    Devices,
 }
 
 /// Property selector for [`crate::ReadPosition`] `/get` and `/set`.
@@ -389,7 +405,8 @@ impl jmap_object_history_types::HistoryObject for crate::Message {}
 
 /// draft-atwood-jmap-chat-00 §Message Object Fields (lines 683-777): `id`,
 /// `senderMsgId`, `senderId` and `receivedAt` are "immutable,
-/// server-set"; `replyCount`, `unreadReplyCount`, `deliveryState`,
+/// server-set", and so are `senderDeviceId` and `senderTrust` ("optional,
+/// immutable, server-set"); `replyCount`, `unreadReplyCount`, `deliveryState`,
 /// `deliveryReceipts`, `deliveredAt`, `editedAt` and `editHistory` are
 /// "server-set"; `chatId`, `topicId`, `subject`, `senderExpiresAt`,
 /// `burnOnRead` and `expiresAfterReadSeconds` are "immutable".
@@ -406,6 +423,8 @@ impl SetObject for crate::Message {
         "id",
         "senderMsgId",
         "senderId",
+        "senderDeviceId",
+        "senderTrust",
         "receivedAt",
         "replyCount",
         "unreadReplyCount",
@@ -527,6 +546,15 @@ impl jmap_object_history_types::HistoryObject for crate::ChatContact {}
 /// `didChangedAt` is "Server-set". §ChatContact/set: "`create`
 /// accepts only `identity`" and "`update` supports: `blocked`,
 /// `displayName`", so `endpoints` is server-set here.
+///
+/// §`ChatContact`: `comparisonCode`, `comparisonCodeCovers` and `trust` are
+/// "server-set"; `verified` is "Set by the owner via `ChatContact/set`
+/// update, together with `verifiedComparisonCode`", which is
+/// "write-only". §ChatContact/set: "`update` supports: ... `verified`
+/// with `verifiedComparisonCode`, and, for a device in `devices`,
+/// `devices/<id>/verified` with `devices/<id>/verifiedFingerprint`", so
+/// `devices` is client-settable here although every other device
+/// property is server-set: the handler admits only those two sub-paths.
 impl SetObject for crate::ChatContact {
     type Patch = PatchObject;
     const SERVER_SET: &'static [&'static str] = &[
@@ -542,8 +570,18 @@ impl SetObject for crate::ChatContact {
         "did",
         "didChangedAt",
         "endpoints",
+        "comparisonCode",
+        "comparisonCodeCovers",
+        "trust",
     ];
-    const CLIENT_SETTABLE: &'static [&'static str] = &["identity", "displayName", "blocked"];
+    const CLIENT_SETTABLE: &'static [&'static str] = &[
+        "identity",
+        "displayName",
+        "blocked",
+        "verified",
+        "verifiedComparisonCode",
+        "devices",
+    ];
     const IMMUTABLE: &'static [&'static str] = &["identity"];
 }
 
@@ -736,6 +774,8 @@ mod tests {
             id: Id::from("m1"),
             sender_msg_id: Id::from("x1"),
             sender_id: Id::from("a1"),
+            sender_device_id: Some(Id::from("d1")),
+            sender_trust: Some(de(json!("verified"))),
             chat_id: Id::from("c1"),
             body: "b".into(),
             body_type: de(json!("text/plain")),
@@ -810,6 +850,12 @@ mod tests {
             status_text: Some("t".into()),
             status_emoji: Some("e".into()),
             endpoints: Some(vec![]),
+            comparison_code: Some("12345 67890".into()),
+            comparison_code_covers: Some(de(json!("both"))),
+            trust: Some(de(json!("verified"))),
+            verified: true,
+            verified_comparison_code: Some("12345 67890".into()),
+            devices: Some(BTreeMap::new()),
             did: Some(de(json!("did:web:example.com"))),
             did_changed_at: Some(date()),
             extra: Map::new(),

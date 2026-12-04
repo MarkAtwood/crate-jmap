@@ -2,8 +2,153 @@
 
 use crate::presence::Presence;
 use jmap_did_types::Did;
-use jmap_types::{Id, UTCDate};
+use jmap_types::{Id, UTCDate, impl_string_enum};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+/// A Trust value (draft-atwood-jmap-chat-00 §Trust): how far the owner
+/// can rely on the binding between a contact's identity and the key a
+/// device of theirs signs with.
+///
+/// Carried on [`ChatContact::trust`], on [`ChatContactDevice::trust`] and
+/// on [`Message::sender_trust`](crate::Message::sender_trust). For a
+/// device, the value is the first that applies, in the order of the
+/// variants. The draft has a client treat a value it does not recognize
+/// as [`Trust::Unverified`]; [`Trust::Other`] keeps the wire string.
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Trust {
+    /// `"invalid"`: the device's credential fails a check that the
+    /// specification of its credential type requires.
+    Invalid,
+    /// `"changed"`: the device presents an identity other than the one
+    /// the server recorded for this contact.
+    Changed,
+    /// `"verified"`: the owner compared this device's fingerprint, or the
+    /// contact's comparison code that covers this device, and confirmed
+    /// it.
+    Verified,
+    /// `"unverified"`: the binding is comparable but not compared, or the
+    /// owner verified this contact or another of their devices and not
+    /// what this device presents.
+    Unverified,
+    /// `"providerVouched"`: only the contact's provider, or an issuer
+    /// acting for it, vouches for the binding, and the owner has verified
+    /// nothing of this contact.
+    ProviderVouched,
+    /// A value not recognized by this version of the library.
+    Other(String),
+}
+
+impl_string_enum!(Trust, "a trust string",
+    "invalid" => Invalid,
+    "changed" => Changed,
+    "verified" => Verified,
+    "unverified" => Unverified,
+    "providerVouched" => ProviderVouched,
+);
+
+/// The `comparisonCodeCovers` values (draft-atwood-jmap-chat-00
+/// §`ChatContact`): whose identity [`ChatContact::comparison_code`]
+/// verifies.
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum ComparisonCodeCovers {
+    /// `"both"`: the owner's and the contact's.
+    Both,
+    /// `"contact"`: only the contact has an identity the code covers.
+    Contact,
+    /// `"owner"`: only the owner has; the code is for the contact to
+    /// verify the owner and verifies nothing about the contact.
+    Owner,
+    /// A value not recognized by this version of the library.
+    Other(String),
+}
+
+impl_string_enum!(ComparisonCodeCovers, "a comparison code coverage string",
+    "both" => Both,
+    "contact" => Contact,
+    "owner" => Owner,
+);
+
+/// One device as the server knows it (draft-atwood-jmap-chat-00
+/// §`ChatContactDevice`): one signature key that the end-to-end layer has
+/// authenticated as a user's.
+///
+/// Keyed by a server-assigned Id in [`ChatContact::devices`] and in
+/// [`OwnIdentity::devices`](crate::OwnIdentity::devices).
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatContactDevice {
+    /// The `fingerprint` property (draft-atwood-jmap-chat-00
+    /// §`ChatContactDevice`).
+    ///
+    /// Server-set. The device's fingerprint in the display form that the
+    /// specification of its credential type defines; clients MUST display
+    /// it unchanged. `None` when the server cannot compute one for this
+    /// key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fingerprint: Option<String>,
+    /// The `trust` property (draft-atwood-jmap-chat-00
+    /// §`ChatContactDevice`). Server-set: this device's trust now.
+    pub trust: Trust,
+    /// The `verified` property (draft-atwood-jmap-chat-00
+    /// §`ChatContactDevice`).
+    ///
+    /// `true` when the owner has verified this device by its fingerprint.
+    /// Set by the owner as the `ChatContact/set` patch
+    /// `devices/<id>/verified`, together with
+    /// [`verified_fingerprint`](Self::verified_fingerprint). A device
+    /// whose trust is [`Trust::Verified`] because the owner verified the
+    /// contact's comparison code has `verified` `false`. Absent on the wire
+    /// reads as `false`.
+    #[serde(default)]
+    pub verified: bool,
+    /// The `verifiedFingerprint` property (draft-atwood-jmap-chat-00
+    /// §`ChatContactDevice`).
+    ///
+    /// Write-only: the [`fingerprint`](Self::fingerprint) the owner was
+    /// shown, carried by the patch that sets `verified` to `true`. A
+    /// server does not store it and never returns it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verified_fingerprint: Option<String>,
+    /// The `isThisDevice` property (draft-atwood-jmap-chat-00
+    /// §`ChatContactDevice`).
+    ///
+    /// Server-set, present only on the owner's own devices
+    /// ([`OwnIdentity::devices`](crate::OwnIdentity::devices)): `true` for
+    /// the device the client is talking to, `false` for the owner's other
+    /// devices. `None` on a contact's device; the type does not enforce
+    /// which.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_this_device: Option<bool>,
+    /// Catch-all for vendor / site / private extension fields not covered
+    /// by the typed fields above. Preserves unknown fields across
+    /// deserialize/serialize round-trip per workspace extras-preservation
+    /// policy (see workspace AGENTS.md).
+    #[serde(flatten, default, skip_serializing_if = "serde_json::Map::is_empty")]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+impl ChatContactDevice {
+    /// Construct a [`ChatContactDevice`] from its required field.
+    ///
+    /// [`fingerprint`](Self::fingerprint),
+    /// [`verified_fingerprint`](Self::verified_fingerprint) and
+    /// [`is_this_device`](Self::is_this_device) are `None`, and
+    /// [`verified`](Self::verified) is `false`.
+    pub fn new(trust: Trust) -> Self {
+        Self {
+            fingerprint: None,
+            trust,
+            verified: false,
+            verified_fingerprint: None,
+            is_this_device: None,
+            extra: serde_json::Map::new(),
+        }
+    }
+}
 
 /// An out-of-band capability endpoint advertised on a contact or
 /// session object (draft-atwood-jmap-chat-00 §4.4).
@@ -148,6 +293,66 @@ pub struct ChatContact {
     /// The `endpoints` property (draft-atwood-jmap-chat-00 §4.8).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub endpoints: Option<Vec<Endpoint>>,
+    /// The `comparisonCode` property (draft-atwood-jmap-chat-00
+    /// §`ChatContact`).
+    ///
+    /// Server-set. A code the owner and the contact read to each other,
+    /// over a channel they trust, to check that each has the other's
+    /// identity, in the display form that the specification of the
+    /// contact's credential type defines; clients MUST display it
+    /// unchanged. When [`trust`](Self::trust) is [`Trust::Changed`], it is
+    /// the code over the identity the contact now presents. `None` when
+    /// neither the contact nor the owner has an identity of the kind a
+    /// code compares.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comparison_code: Option<String>,
+    /// The `comparisonCodeCovers` property (draft-atwood-jmap-chat-00
+    /// §`ChatContact`).
+    ///
+    /// Server-set: whose identity [`comparison_code`](Self::comparison_code)
+    /// verifies. Present exactly when `comparison_code` is; the type does
+    /// not enforce it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comparison_code_covers: Option<ComparisonCodeCovers>,
+    /// The `trust` property (draft-atwood-jmap-chat-00 §`ChatContact`).
+    ///
+    /// Server-set: a [`Trust`] summarizing this contact over
+    /// [`devices`](Self::devices) and the comparison code. `None` when the
+    /// server has no end-to-end view of the contact.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trust: Option<Trust>,
+    /// The `verified` property (draft-atwood-jmap-chat-00 §`ChatContact`).
+    ///
+    /// `true` when the owner has compared
+    /// [`comparison_code`](Self::comparison_code) with the contact and
+    /// confirmed it, and the identity it covered is still the one recorded
+    /// for this contact. Set by the owner via `ChatContact/set` update,
+    /// together with
+    /// [`verified_comparison_code`](Self::verified_comparison_code);
+    /// setting it `true` while `trust` is [`Trust::Changed`] accepts the
+    /// identity the contact now presents. Never sent to a peer. Absent on
+    /// the wire reads as `false`, and every [`ChatContact`] serializes it.
+    #[serde(default)]
+    pub verified: bool,
+    /// The `verifiedComparisonCode` property (draft-atwood-jmap-chat-00
+    /// §`ChatContact`).
+    ///
+    /// Write-only: the [`comparison_code`](Self::comparison_code) the owner
+    /// was shown, carried by the update that sets `verified` to `true`. A
+    /// server does not store it and never returns it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verified_comparison_code: Option<String>,
+    /// The `devices` property (draft-atwood-jmap-chat-00 §`ChatContact`).
+    ///
+    /// The contact's devices that are now members of a Chat the contact
+    /// shares with the owner, keyed by a server-assigned Id. Of each
+    /// device the owner sets only `verified` and `verifiedFingerprint`,
+    /// through the `ChatContact/set` patches `devices/<id>/verified` and
+    /// `devices/<id>/verifiedFingerprint`; every other property is
+    /// server-set. `None` when the server has no end-to-end view of the
+    /// contact's devices.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub devices: Option<BTreeMap<Id, ChatContactDevice>>,
     /// The `did` property (draft-atwood-jmap-chat-did-00 §Optional `did`
     /// field).
     ///
@@ -185,7 +390,8 @@ impl ChatContact {
     /// Construct a [`ChatContact`] from its required fields.
     ///
     /// All optional fields default to `None`, and
-    /// [`reachable`](Self::reachable) to `false`.
+    /// [`reachable`](Self::reachable) and [`verified`](Self::verified) to
+    /// `false`.
     pub fn new(
         id: Id,
         identity: impl Into<String>,
@@ -208,6 +414,12 @@ impl ChatContact {
             status_text: None,
             status_emoji: None,
             endpoints: None,
+            comparison_code: None,
+            comparison_code_covers: None,
+            trust: None,
+            verified: false,
+            verified_comparison_code: None,
+            devices: None,
             did: None,
             did_changed_at: None,
             extra: serde_json::Map::new(),
@@ -370,6 +582,12 @@ mod tests {
             status_text: None,
             status_emoji: None,
             endpoints: None,
+            comparison_code: None,
+            comparison_code_covers: None,
+            trust: None,
+            verified: false,
+            verified_comparison_code: None,
+            devices: None,
             did: None,
             did_changed_at: None,
             extra: serde_json::Map::new(),
@@ -417,6 +635,12 @@ mod tests {
             status_text: None,
             status_emoji: None,
             endpoints: None,
+            comparison_code: None,
+            comparison_code_covers: None,
+            trust: None,
+            verified: false,
+            verified_comparison_code: None,
+            devices: None,
             did: None,
             did_changed_at: None,
             extra: serde_json::Map::new(),

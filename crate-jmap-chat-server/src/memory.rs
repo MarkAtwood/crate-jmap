@@ -1528,7 +1528,31 @@ impl<C: MemoryCaller> ChatStore for MemoryBackend<C> {
     ) -> Result<Option<O>, BackendSetError<Self::Error>> {
         let mut inner = self.inner.lock().await;
         inner.require_account_for_target(account_id.as_ref())?;
-        let (current, changed) = patched_copy::<O>(&mut inner, account_id.as_ref(), id, &patch)?;
+        // `ChatContact` verification contract on `update_object`: the
+        // echo checks run under this lock, against the stored record.
+        let mut patch = patch;
+        let verification = if O::TYPE_NAME == "ChatContact"
+            && let Some(stored) = inner
+                .objects_ref(O::TYPE_NAME, account_id.as_ref())
+                .and_then(|m| m.get(id))
+            && let Ok(serde_json::Value::Object(mut map)) = serde_json::to_value(&patch)
+        {
+            let v = check_contact_verification(stored, &mut map)?;
+            patch = serde_json::from_value(serde_json::Value::Object(map))
+                .map_err(|e| BackendSetError::Other(MemoryError::serde("rebuild patch", &e)))?;
+            Some(v)
+        } else {
+            None
+        };
+        let (mut current, mut changed) =
+            patched_copy::<O>(&mut inner, account_id.as_ref(), id, &patch)?;
+        let trust_changed = verification
+            .as_ref()
+            .is_some_and(|v| apply_contact_verification(&mut current, v));
+        if trust_changed {
+            changed.insert("trust".to_owned());
+            changed.insert("devices".to_owned());
+        }
 
         // `CustomEmoji` uniqueness contract on `update_object`.
         if O::TYPE_NAME == "CustomEmoji"
@@ -1593,6 +1617,15 @@ impl<C: MemoryCaller> ChatStore for MemoryBackend<C> {
             });
         record_thread_count_changes(&mut inner, account_id.as_ref(), unread_changed);
 
+        if trust_changed {
+            let stored = inner
+                .objects_ref(O::TYPE_NAME, account_id.as_ref())
+                .and_then(|m| m.get(id))
+                .map(O::deserialize)
+                .transpose()
+                .map_err(|e| BackendSetError::Other(MemoryError::serde("read contact", &e)))?;
+            return Ok(stored);
+        }
         Ok(None)
     }
 
@@ -2681,6 +2714,178 @@ fn patched_copy<O: SetObject>(
         return Err(BackendSetError::SetError(Box::new(err)));
     }
     Ok((current, changed))
+}
+
+/// A `ChatContact` verification that passed
+/// [`check_contact_verification`], for [`apply_contact_verification`].
+struct ContactVerification {
+    /// The patch's `verified`, when it has one.
+    contact: Option<bool>,
+    /// Whether the stored `trust` was `"changed"`.
+    was_changed: bool,
+    /// Each patched `devices/<id>/verified`.
+    devices: Vec<(String, bool)>,
+}
+
+/// draft-atwood-jmap-chat-00 §Verifying a Contact against the stored
+/// `ChatContact`: refuse a verification the stored record does not
+/// support, as the `ChatContact` contract on `ChatStore::update_object`
+/// lists, and remove the write-only echoes from `patch` so that they are
+/// never stored. The handler has already refused the shapes it can judge
+/// alone.
+fn check_contact_verification(
+    stored: &serde_json::Value,
+    patch: &mut serde_json::Map<String, serde_json::Value>,
+) -> Result<ContactVerification, BackendSetError<MemoryError>> {
+    let mut refused = BTreeSet::new();
+    let contact = patch.get("verified").and_then(serde_json::Value::as_bool);
+    let echo = patch
+        .remove("verifiedComparisonCode")
+        .and_then(|v| v.as_str().map(str::to_owned));
+    if contact == Some(true) {
+        let code = stored.get("comparisonCode").and_then(|v| v.as_str());
+        let covers = stored.get("comparisonCodeCovers").and_then(|v| v.as_str());
+        if code.is_none() {
+            refused.insert("verified".to_owned());
+        } else if echo.as_deref() != code {
+            refused.insert("verifiedComparisonCode".to_owned());
+        } else if !matches!(covers, Some("both" | "contact")) {
+            refused.insert("verified".to_owned());
+        }
+    }
+
+    let stored_devices = stored.get("devices").and_then(|v| v.as_object());
+    let mut devices = Vec::new();
+    let mut echoes = Vec::new();
+    for key in patch.keys() {
+        let Some(rest) = key.strip_prefix("devices/") else {
+            continue;
+        };
+        let Some((device_id, prop)) = rest.split_once('/') else {
+            continue;
+        };
+        let Some(device) = stored_devices.and_then(|d| d.get(device_id)) else {
+            refused.insert(key.clone());
+            continue;
+        };
+        match prop {
+            "verified" => {
+                let value = patch[key].as_bool().unwrap_or(false);
+                if value {
+                    let fingerprint = device.get("fingerprint").and_then(|v| v.as_str());
+                    let echo_key = format!("devices/{device_id}/verifiedFingerprint");
+                    let echo = patch.get(&echo_key).and_then(|v| v.as_str());
+                    if fingerprint.is_none() {
+                        refused.insert(key.clone());
+                    } else if echo != fingerprint {
+                        refused.insert(echo_key);
+                    }
+                }
+                devices.push((device_id.to_owned(), value));
+            }
+            _ => echoes.push(key.clone()),
+        }
+    }
+    if !refused.is_empty() {
+        return Err(BackendSetError::SetError(Box::new(
+            SetError::new(SetErrorType::InvalidProperties).with_properties(refused),
+        )));
+    }
+    for key in echoes {
+        patch.remove(&key);
+    }
+    Ok(ContactVerification {
+        contact,
+        was_changed: stored.get("trust").and_then(|v| v.as_str()) == Some("changed"),
+        devices,
+    })
+}
+
+/// Apply a passed verification's trust effects to `current`, the patched
+/// `ChatContact`, and recompute its `trust`. Returns whether a server-set
+/// value changed.
+///
+/// The reference backend has no end-to-end layer, so the trust values it
+/// starts from are whatever was stored. Verifying the contact makes every
+/// device that is not `"invalid"` or `"changed"` `"verified"`; on a
+/// `"changed"` contact it accepts the new identity instead: the
+/// `"changed"` devices, which present it, become `"verified"`, and the
+/// others, which present the earlier one, become `"changed"`. Verifying a
+/// device makes it `"verified"` unless it is `"invalid"` or `"changed"`.
+/// Withdrawing either makes a `"verified"` device that nothing else
+/// verifies `"unverified"`. The contact's `trust` follows the summary of
+/// draft-atwood-jmap-chat-00 §`ChatContact`; where it would come down to
+/// the provider vouching, which this backend cannot see, the stored value
+/// stays.
+fn apply_contact_verification(current: &mut serde_json::Value, v: &ContactVerification) -> bool {
+    use serde_json::Value;
+    let Value::Object(contact) = current else {
+        return false;
+    };
+    let before = contact.clone();
+    let contact_verified = contact.get("verified").and_then(Value::as_bool) == Some(true);
+    let covers_contact = matches!(
+        contact.get("comparisonCodeCovers").and_then(Value::as_str),
+        Some("both" | "contact")
+    );
+    if let Some(Value::Object(devices)) = contact.get_mut("devices") {
+        for device in devices.values_mut() {
+            let Value::Object(device) = device else {
+                continue;
+            };
+            let trust = device.get("trust").and_then(Value::as_str).unwrap_or("");
+            let own = device.get("verified").and_then(Value::as_bool) == Some(true);
+            let next = match v.contact {
+                Some(true) if v.was_changed => match trust {
+                    "changed" => "verified",
+                    "invalid" => "invalid",
+                    _ => "changed",
+                },
+                Some(true) if !matches!(trust, "invalid" | "changed") => "verified",
+                Some(false) if trust == "verified" && !own => "unverified",
+                _ => trust,
+            }
+            .to_owned();
+            device.insert("trust".to_owned(), Value::String(next));
+        }
+        for (device_id, value) in &v.devices {
+            let Some(Value::Object(device)) = devices.get_mut(device_id.as_str()) else {
+                continue;
+            };
+            let trust = device.get("trust").and_then(Value::as_str).unwrap_or("");
+            let next = match (value, trust) {
+                (true, t) if !matches!(t, "invalid" | "changed") => "verified",
+                (false, "verified") if !contact_verified => "unverified",
+                (_, t) => t,
+            }
+            .to_owned();
+            device.insert("trust".to_owned(), Value::String(next));
+        }
+    }
+    let trusts: Vec<String> = contact
+        .get("devices")
+        .and_then(Value::as_object)
+        .map(|d| {
+            d.values()
+                .filter_map(|x| x.get("trust").and_then(Value::as_str).map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default();
+    let summary = if trusts.iter().any(|t| t == "invalid") {
+        Some("invalid")
+    } else if trusts.iter().any(|t| t == "changed") {
+        Some("changed")
+    } else if trusts.iter().all(|t| t == "verified") && (!trusts.is_empty() || contact_verified) {
+        Some("verified")
+    } else if trusts.iter().any(|t| t == "verified") || covers_contact {
+        Some("unverified")
+    } else {
+        None
+    };
+    if let Some(summary) = summary {
+        contact.insert("trust".to_owned(), Value::String(summary.to_owned()));
+    }
+    *contact != before
 }
 
 /// The `TYPE_NAME` of the chat type named `data_type` if it is one this

@@ -180,6 +180,9 @@ impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::ChatContactCompa
 pub fn jmap_chat_types::ChatContactComparatorProperty::deserialize<D: serde_core::de::Deserializer<'de>>(D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
 #[non_exhaustive] pub enum jmap_chat_types::ChatContactProperty
 pub jmap_chat_types::ChatContactProperty::Blocked
+pub jmap_chat_types::ChatContactProperty::ComparisonCode
+pub jmap_chat_types::ChatContactProperty::ComparisonCodeCovers
+pub jmap_chat_types::ChatContactProperty::Devices
 pub jmap_chat_types::ChatContactProperty::DisplayName
 pub jmap_chat_types::ChatContactProperty::Endpoints
 pub jmap_chat_types::ChatContactProperty::FirstSeenAt
@@ -192,6 +195,8 @@ pub jmap_chat_types::ChatContactProperty::Presence
 pub jmap_chat_types::ChatContactProperty::Reachable
 pub jmap_chat_types::ChatContactProperty::StatusEmoji
 pub jmap_chat_types::ChatContactProperty::StatusText
+pub jmap_chat_types::ChatContactProperty::Trust
+pub jmap_chat_types::ChatContactProperty::Verified
 impl core::clone::Clone for jmap_chat_types::ChatContactProperty
 pub fn jmap_chat_types::ChatContactProperty::clone(&self) -> jmap_chat_types::ChatContactProperty
 impl core::cmp::Eq for jmap_chat_types::ChatContactProperty
@@ -333,6 +338,33 @@ impl<T: core::fmt::Debug> core::fmt::Debug for jmap_chat_types::Clearable<T>
 pub fn jmap_chat_types::Clearable<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl<T: serde_core::ser::Serialize> serde_core::ser::Serialize for jmap_chat_types::Clearable<T>
 pub fn jmap_chat_types::Clearable<T>::serialize<S: serde_core::ser::Serializer>(&self, S) -> core::result::Result<<S as serde_core::ser::Serializer>::Ok, <S as serde_core::ser::Serializer>::Error>
+#[non_exhaustive] pub enum jmap_chat_types::ComparisonCodeCovers
+pub jmap_chat_types::ComparisonCodeCovers::Both
+pub jmap_chat_types::ComparisonCodeCovers::Contact
+pub jmap_chat_types::ComparisonCodeCovers::Other(alloc::string::String)
+pub jmap_chat_types::ComparisonCodeCovers::Owner
+impl jmap_chat_types::ComparisonCodeCovers
+pub fn jmap_chat_types::ComparisonCodeCovers::as_str(&self) -> &str
+impl core::clone::Clone for jmap_chat_types::ComparisonCodeCovers
+pub fn jmap_chat_types::ComparisonCodeCovers::clone(&self) -> jmap_chat_types::ComparisonCodeCovers
+impl core::cmp::Eq for jmap_chat_types::ComparisonCodeCovers
+impl core::cmp::PartialEq for jmap_chat_types::ComparisonCodeCovers
+pub fn jmap_chat_types::ComparisonCodeCovers::eq(&self, &jmap_chat_types::ComparisonCodeCovers) -> bool
+impl core::convert::From<&str> for jmap_chat_types::ComparisonCodeCovers
+pub fn jmap_chat_types::ComparisonCodeCovers::from(&str) -> Self
+impl core::convert::From<alloc::string::String> for jmap_chat_types::ComparisonCodeCovers
+pub fn jmap_chat_types::ComparisonCodeCovers::from(alloc::string::String) -> Self
+impl core::fmt::Debug for jmap_chat_types::ComparisonCodeCovers
+pub fn jmap_chat_types::ComparisonCodeCovers::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for jmap_chat_types::ComparisonCodeCovers
+pub fn jmap_chat_types::ComparisonCodeCovers::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for jmap_chat_types::ComparisonCodeCovers
+pub fn jmap_chat_types::ComparisonCodeCovers::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::StructuralPartialEq for jmap_chat_types::ComparisonCodeCovers
+impl serde_core::ser::Serialize for jmap_chat_types::ComparisonCodeCovers
+pub fn jmap_chat_types::ComparisonCodeCovers::serialize<S: serde_core::ser::Serializer>(&self, S) -> core::result::Result<<S as serde_core::ser::Serializer>::Ok, <S as serde_core::ser::Serializer>::Error>
+impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::ComparisonCodeCovers
+pub fn jmap_chat_types::ComparisonCodeCovers::deserialize<D: serde_core::de::Deserializer<'de>>(D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
 #[non_exhaustive] pub enum jmap_chat_types::CustomEmojiComparatorProperty
 pub jmap_chat_types::CustomEmojiComparatorProperty::Name
 pub jmap_chat_types::CustomEmojiComparatorProperty::Other(alloc::string::String)
@@ -497,9 +529,11 @@ pub jmap_chat_types::MessageProperty::ReadDisposition
 pub jmap_chat_types::MessageProperty::ReceivedAt
 pub jmap_chat_types::MessageProperty::ReplyCount
 pub jmap_chat_types::MessageProperty::ReplyTo
+pub jmap_chat_types::MessageProperty::SenderDeviceId
 pub jmap_chat_types::MessageProperty::SenderExpiresAt
 pub jmap_chat_types::MessageProperty::SenderId
 pub jmap_chat_types::MessageProperty::SenderMsgId
+pub jmap_chat_types::MessageProperty::SenderTrust
 pub jmap_chat_types::MessageProperty::SentAt
 pub jmap_chat_types::MessageProperty::ThreadRootId
 pub jmap_chat_types::MessageProperty::UnreadReplyCount
@@ -750,6 +784,35 @@ impl serde_core::ser::Serialize for jmap_chat_types::SpanType
 pub fn jmap_chat_types::SpanType::serialize<S: serde_core::ser::Serializer>(&self, S) -> core::result::Result<<S as serde_core::ser::Serializer>::Ok, <S as serde_core::ser::Serializer>::Error>
 impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::SpanType
 pub fn jmap_chat_types::SpanType::deserialize<D: serde_core::de::Deserializer<'de>>(D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
+#[non_exhaustive] pub enum jmap_chat_types::Trust
+pub jmap_chat_types::Trust::Changed
+pub jmap_chat_types::Trust::Invalid
+pub jmap_chat_types::Trust::Other(alloc::string::String)
+pub jmap_chat_types::Trust::ProviderVouched
+pub jmap_chat_types::Trust::Unverified
+pub jmap_chat_types::Trust::Verified
+impl jmap_chat_types::Trust
+pub fn jmap_chat_types::Trust::as_str(&self) -> &str
+impl core::clone::Clone for jmap_chat_types::Trust
+pub fn jmap_chat_types::Trust::clone(&self) -> jmap_chat_types::Trust
+impl core::cmp::Eq for jmap_chat_types::Trust
+impl core::cmp::PartialEq for jmap_chat_types::Trust
+pub fn jmap_chat_types::Trust::eq(&self, &jmap_chat_types::Trust) -> bool
+impl core::convert::From<&str> for jmap_chat_types::Trust
+pub fn jmap_chat_types::Trust::from(&str) -> Self
+impl core::convert::From<alloc::string::String> for jmap_chat_types::Trust
+pub fn jmap_chat_types::Trust::from(alloc::string::String) -> Self
+impl core::fmt::Debug for jmap_chat_types::Trust
+pub fn jmap_chat_types::Trust::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for jmap_chat_types::Trust
+pub fn jmap_chat_types::Trust::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for jmap_chat_types::Trust
+pub fn jmap_chat_types::Trust::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::StructuralPartialEq for jmap_chat_types::Trust
+impl serde_core::ser::Serialize for jmap_chat_types::Trust
+pub fn jmap_chat_types::Trust::serialize<S: serde_core::ser::Serializer>(&self, S) -> core::result::Result<<S as serde_core::ser::Serializer>::Ok, <S as serde_core::ser::Serializer>::Error>
+impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::Trust
+pub fn jmap_chat_types::Trust::deserialize<D: serde_core::de::Deserializer<'de>>(D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
 #[non_exhaustive] pub enum jmap_chat_types::UrgencyLevel
 pub jmap_chat_types::UrgencyLevel::High
 pub jmap_chat_types::UrgencyLevel::Low
@@ -1094,6 +1157,7 @@ pub jmap_chat_types::ChatCapability::extra: serde_json::map::Map<alloc::string::
 pub jmap_chat_types::ChatCapability::max_attachment_bytes: u64
 pub jmap_chat_types::ChatCapability::max_attachments_per_message: u64
 pub jmap_chat_types::ChatCapability::max_body_bytes: u64
+pub jmap_chat_types::ChatCapability::own_identity: core::option::Option<jmap_chat_types::OwnIdentity>
 pub jmap_chat_types::ChatCapability::role: core::option::Option<jmap_chat_types::ChatCapabilityRole>
 pub jmap_chat_types::ChatCapability::supported_body_types: alloc::vec::Vec<jmap_chat_types::BodyType>
 pub jmap_chat_types::ChatCapability::supports_threads: bool
@@ -1110,6 +1174,9 @@ impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::ChatCapability
 pub fn jmap_chat_types::ChatCapability::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
 #[non_exhaustive] pub struct jmap_chat_types::ChatContact
 pub jmap_chat_types::ChatContact::blocked: bool
+pub jmap_chat_types::ChatContact::comparison_code: core::option::Option<alloc::string::String>
+pub jmap_chat_types::ChatContact::comparison_code_covers: core::option::Option<jmap_chat_types::ComparisonCodeCovers>
+pub jmap_chat_types::ChatContact::devices: core::option::Option<alloc::collections::btree::map::BTreeMap<jmap_types::id::Id, jmap_chat_types::ChatContactDevice>>
 pub jmap_chat_types::ChatContact::did: core::option::Option<jmap_did_types::did::Did>
 pub jmap_chat_types::ChatContact::did_changed_at: core::option::Option<jmap_types::id::UTCDate>
 pub jmap_chat_types::ChatContact::display_name: core::option::Option<alloc::string::String>
@@ -1125,6 +1192,9 @@ pub jmap_chat_types::ChatContact::presence: core::option::Option<jmap_chat_types
 pub jmap_chat_types::ChatContact::reachable: bool
 pub jmap_chat_types::ChatContact::status_emoji: core::option::Option<alloc::string::String>
 pub jmap_chat_types::ChatContact::status_text: core::option::Option<alloc::string::String>
+pub jmap_chat_types::ChatContact::trust: core::option::Option<jmap_chat_types::Trust>
+pub jmap_chat_types::ChatContact::verified: bool
+pub jmap_chat_types::ChatContact::verified_comparison_code: core::option::Option<alloc::string::String>
 impl jmap_chat_types::ChatContact
 pub fn jmap_chat_types::ChatContact::has_consistent_did(&self) -> bool
 pub fn jmap_chat_types::ChatContact::new(jmap_types::id::Id, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, jmap_types::id::UTCDate, jmap_types::id::UTCDate, bool) -> Self
@@ -1152,6 +1222,26 @@ impl serde_core::ser::Serialize for jmap_chat_types::ChatContact
 pub fn jmap_chat_types::ChatContact::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
 impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::ChatContact
 pub fn jmap_chat_types::ChatContact::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+#[non_exhaustive] pub struct jmap_chat_types::ChatContactDevice
+pub jmap_chat_types::ChatContactDevice::extra: serde_json::map::Map<alloc::string::String, serde_json::value::Value>
+pub jmap_chat_types::ChatContactDevice::fingerprint: core::option::Option<alloc::string::String>
+pub jmap_chat_types::ChatContactDevice::is_this_device: core::option::Option<bool>
+pub jmap_chat_types::ChatContactDevice::trust: jmap_chat_types::Trust
+pub jmap_chat_types::ChatContactDevice::verified: bool
+pub jmap_chat_types::ChatContactDevice::verified_fingerprint: core::option::Option<alloc::string::String>
+impl jmap_chat_types::ChatContactDevice
+pub fn jmap_chat_types::ChatContactDevice::new(jmap_chat_types::Trust) -> Self
+impl core::clone::Clone for jmap_chat_types::ChatContactDevice
+pub fn jmap_chat_types::ChatContactDevice::clone(&self) -> jmap_chat_types::ChatContactDevice
+impl core::cmp::PartialEq for jmap_chat_types::ChatContactDevice
+pub fn jmap_chat_types::ChatContactDevice::eq(&self, &jmap_chat_types::ChatContactDevice) -> bool
+impl core::fmt::Debug for jmap_chat_types::ChatContactDevice
+pub fn jmap_chat_types::ChatContactDevice::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for jmap_chat_types::ChatContactDevice
+impl serde_core::ser::Serialize for jmap_chat_types::ChatContactDevice
+pub fn jmap_chat_types::ChatContactDevice::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::ChatContactDevice
+pub fn jmap_chat_types::ChatContactDevice::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
 #[non_exhaustive] pub struct jmap_chat_types::ChatContactFilterCondition
 pub jmap_chat_types::ChatContactFilterCondition::blocked: core::option::Option<bool>
 pub jmap_chat_types::ChatContactFilterCondition::identity: core::option::Option<alloc::string::String>
@@ -1596,9 +1686,11 @@ pub jmap_chat_types::Message::read_disposition: core::option::Option<jmap_chat_t
 pub jmap_chat_types::Message::received_at: jmap_types::id::UTCDate
 pub jmap_chat_types::Message::reply_count: core::option::Option<u64>
 pub jmap_chat_types::Message::reply_to: core::option::Option<jmap_types::id::Id>
+pub jmap_chat_types::Message::sender_device_id: core::option::Option<jmap_types::id::Id>
 pub jmap_chat_types::Message::sender_expires_at: core::option::Option<jmap_types::id::UTCDate>
 pub jmap_chat_types::Message::sender_id: jmap_types::id::Id
 pub jmap_chat_types::Message::sender_msg_id: jmap_types::id::Id
+pub jmap_chat_types::Message::sender_trust: core::option::Option<jmap_chat_types::Trust>
 pub jmap_chat_types::Message::sent_at: jmap_types::id::UTCDate
 pub jmap_chat_types::Message::subject: core::option::Option<alloc::string::String>
 pub jmap_chat_types::Message::thread_root_id: core::option::Option<jmap_types::id::Id>
@@ -1695,6 +1787,23 @@ impl serde_core::ser::Serialize for jmap_chat_types::MessageRevision
 pub fn jmap_chat_types::MessageRevision::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
 impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::MessageRevision
 pub fn jmap_chat_types::MessageRevision::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+#[non_exhaustive] pub struct jmap_chat_types::OwnIdentity
+pub jmap_chat_types::OwnIdentity::comparison_code: core::option::Option<alloc::string::String>
+pub jmap_chat_types::OwnIdentity::devices: alloc::collections::btree::map::BTreeMap<jmap_types::id::Id, jmap_chat_types::ChatContactDevice>
+pub jmap_chat_types::OwnIdentity::extra: serde_json::map::Map<alloc::string::String, serde_json::value::Value>
+impl core::clone::Clone for jmap_chat_types::OwnIdentity
+pub fn jmap_chat_types::OwnIdentity::clone(&self) -> jmap_chat_types::OwnIdentity
+impl core::cmp::PartialEq for jmap_chat_types::OwnIdentity
+pub fn jmap_chat_types::OwnIdentity::eq(&self, &jmap_chat_types::OwnIdentity) -> bool
+impl core::default::Default for jmap_chat_types::OwnIdentity
+pub fn jmap_chat_types::OwnIdentity::default() -> jmap_chat_types::OwnIdentity
+impl core::fmt::Debug for jmap_chat_types::OwnIdentity
+pub fn jmap_chat_types::OwnIdentity::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for jmap_chat_types::OwnIdentity
+impl serde_core::ser::Serialize for jmap_chat_types::OwnIdentity
+pub fn jmap_chat_types::OwnIdentity::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::OwnIdentity
+pub fn jmap_chat_types::OwnIdentity::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
 #[non_exhaustive] pub struct jmap_chat_types::PresenceStatus
 pub jmap_chat_types::PresenceStatus::expires_at: core::option::Option<jmap_types::id::UTCDate>
 pub jmap_chat_types::PresenceStatus::extra: serde_json::map::Map<alloc::string::String, serde_json::value::Value>

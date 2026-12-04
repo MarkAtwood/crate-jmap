@@ -14,6 +14,44 @@ wire behaviour that a conforming peer can observe.
 
 ### Added
 
+- **jmap-chat-types**: the identity-trust properties of
+  draft-atwood-jmap-chat-00 (jmap-chat-spec 026bcc0). `Trust` (§Trust:
+  `invalid`, `changed`, `verified`, `unverified`, `providerVouched`, and
+  `Other` for an unknown value), `ComparisonCodeCovers`, and
+  `ChatContactDevice` (§ChatContactDevice: `fingerprint`, `trust`,
+  `verified`, the write-only `verifiedFingerprint`, and `isThisDevice` for
+  the owner's own devices). `ChatContact` gains `comparison_code`,
+  `comparison_code_covers`, `trust`, `verified`, the write-only
+  `verified_comparison_code` and `devices` (a map keyed by device Id);
+  `Message` gains `sender_device_id` and `sender_trust`; `ChatCapability`
+  gains `own_identity`, an `OwnIdentity` (§OwnIdentity). The new
+  `ChatContactProperty` and `MessageProperty` variants follow.
+  `comparisonCode`, `comparisonCodeCovers` and `trust` are server-set;
+  `verified`, `verifiedComparisonCode` and `devices` are client-settable,
+  and `senderDeviceId` and `senderTrust` server-set on Message. A
+  ChatContact without `verified` reads as `false`, and every ChatContact
+  now serializes it, so hand-written fixtures that compare a ChatContact's
+  JSON exactly gain `"verified": false`. A capability value that used to
+  land in `ChatCapability::extra` as `ownIdentity` now decodes to the
+  typed field.
+- **jmap-chat-server**: `ChatContact/set` update accepts `verified` with
+  `verifiedComparisonCode`, and `devices/<id>/verified` with
+  `devices/<id>/verifiedFingerprint` (§Verifying a Contact). The handler
+  answers `invalidProperties` naming the path for any other `devices`
+  key (`devices`, `devices/<id>`, `devices/<id>/trust`,
+  `devices/<id>/isThisDevice`, ...), which it used to drop in silence, for
+  `verified: true` without its echo, and for an echo without
+  `verified: true`. The `ChatStore::update_object` contract gains the
+  checks against the stored contact: the echo equal octet for octet to the
+  current `comparisonCode` or `fingerprint`, a code that covers the
+  contact, a listed device with a fingerprint; it never stores an echo,
+  accepts a changed identity on `verified: true`, and returns the record
+  with its recomputed `trust` as `Some`. The reference `MemoryBackend`
+  implements it over the trust values stored with the contact.
+  Implementors of `ChatStore` outside this workspace that store
+  ChatContacts must add these checks, or a stale code is recorded as
+  confirmed.
+
 - **jmap-did-types**: `verify_webvh_log_from` and `WebvhPrefix`. A
   did:webvh log verified once can be verified again, when it has grown,
   from the prefix its verification returned, stepping only the new
