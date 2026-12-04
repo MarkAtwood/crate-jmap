@@ -236,6 +236,9 @@ struct Inner {
     /// The `urn:ietf:params:jmap:search` capability of every account, set
     /// by [`MemoryBackend::with_search_capability`].
     search: Option<jmap_search::SearchCapability>,
+    /// The `ChatMember` roles beyond `"admin"` and `"member"` that every
+    /// group Chat supports, set by [`MemoryBackend::with_member_roles`].
+    member_roles: Vec<jmap_chat_types::ChatMemberRole>,
     /// The `urn:ietf:params:jmap:chat:trust` capability of every account,
     /// set by [`MemoryBackend::with_trust_capability`].
     trust: Option<jmap_chat_types::ChatTrustCapability>,
@@ -545,6 +548,19 @@ impl<C: MemoryCaller> MemoryBackend<C> {
     #[must_use]
     pub fn with_search_capability(self, capability: jmap_search::SearchCapability) -> Self {
         self.inner.lock_unscoped().search = Some(capability);
+        self
+    }
+
+    /// Support `roles` as `ChatMember` roles in every group Chat, beyond
+    /// `"admin"` and `"member"`, which are always supported
+    /// ([`ChatSettings::supports_member_role`]). `Chat/set` refuses any
+    /// other role with `invalidProperties`.
+    #[must_use]
+    pub fn with_member_roles(
+        self,
+        roles: impl IntoIterator<Item = jmap_chat_types::ChatMemberRole>,
+    ) -> Self {
+        self.inner.lock_unscoped().member_roles.extend(roles);
         self
     }
 
@@ -2442,6 +2458,21 @@ impl<C: MemoryCaller> ChatSettings for MemoryBackend<C> {
     fn retains_edit_history(&self) -> bool {
         let inner = self.inner.lock_unscoped();
         inner.retains_edit_history
+    }
+
+    /// Reference implementation of [`ChatSettings::supports_member_role`]:
+    /// `"admin"`, `"member"` and the roles added by
+    /// [`MemoryBackend::with_member_roles`], for every group Chat.
+    fn supports_member_role(
+        &self,
+        _caller: &C,
+        _account_id: &Id,
+        _chat: &jmap_chat_types::Chat,
+        role: &jmap_chat_types::ChatMemberRole,
+    ) -> bool {
+        use jmap_chat_types::ChatMemberRole;
+        matches!(role, ChatMemberRole::Admin | ChatMemberRole::Member)
+            || self.inner.lock_unscoped().member_roles.contains(role)
     }
 
     fn maintains_unread_count(&self) -> bool {

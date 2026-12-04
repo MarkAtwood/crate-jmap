@@ -39,6 +39,7 @@ pub fn jmap_chat_server::memory::MemoryBackend<C>::set_space_everyone_permission
 pub fn jmap_chat_server::memory::MemoryBackend<C>::with_account(self, &jmap_types::id::Id) -> Self
 pub fn jmap_chat_server::memory::MemoryBackend<C>::with_change_log_limit(self, usize) -> Self
 pub fn jmap_chat_server::memory::MemoryBackend<C>::with_event_limit(self, usize) -> Self
+pub fn jmap_chat_server::memory::MemoryBackend<C>::with_member_roles(self, impl core::iter::traits::collect::IntoIterator<Item = jmap_chat_types::chat::ChatMemberRole>) -> Self
 pub fn jmap_chat_server::memory::MemoryBackend<C>::with_metadata_info(self, &str, jmap_metadata_types::capability::DataTypeMetadataInfo) -> Self
 pub fn jmap_chat_server::memory::MemoryBackend<C>::with_search_capability(self, jmap_search::capability::SearchCapability) -> Self
 pub fn jmap_chat_server::memory::MemoryBackend<C>::with_trust_capability(self, jmap_chat_types::capability::ChatTrustCapability) -> Self
@@ -86,6 +87,7 @@ pub fn jmap_chat_server::memory::MemoryBackend<C>::maintains_unread_count(&self)
 pub async fn jmap_chat_server::memory::MemoryBackend<C>::owner_user_id(&self, &C, &jmap_types::id::Id) -> core::result::Result<core::option::Option<alloc::string::String>, Self::Error>
 pub fn jmap_chat_server::memory::MemoryBackend<C>::retains_edit_history(&self) -> bool
 pub async fn jmap_chat_server::memory::MemoryBackend<C>::search_capability(&self, &C, &jmap_types::id::Id) -> core::result::Result<core::option::Option<jmap_search::capability::SearchCapability>, Self::Error>
+pub fn jmap_chat_server::memory::MemoryBackend<C>::supports_member_role(&self, &C, &jmap_types::id::Id, &jmap_chat_types::chat::Chat, &jmap_chat_types::chat::ChatMemberRole) -> bool
 pub async fn jmap_chat_server::memory::MemoryBackend<C>::trust_capability(&self, &C, &jmap_types::id::Id) -> core::result::Result<core::option::Option<jmap_chat_types::capability::ChatTrustCapability>, Self::Error>
 impl<C: jmap_server::caller::MemoryCaller> jmap_chat_server::ChatSpaces for jmap_chat_server::memory::MemoryBackend<C>
 pub async fn jmap_chat_server::memory::MemoryBackend<C>::apply_space_metadata_patch(&self, &C, &jmap_types::id::Id, &jmap_types::id::Id, jmap_chat_types::space_set::SpaceMetadataPatch) -> core::result::Result<core::option::Option<jmap_chat_types::space::Space>, jmap_server::backend::BackendSetError<Self::Error>>
@@ -702,6 +704,7 @@ pub fn jmap_chat_server::ChatSettings::maintains_unread_count(&self) -> bool
 pub fn jmap_chat_server::ChatSettings::owner_user_id(&self, &Self::CallerCtx, &jmap_types::id::Id) -> impl core::future::future::Future<Output = core::result::Result<core::option::Option<alloc::string::String>, Self::Error>> + core::marker::Send
 pub fn jmap_chat_server::ChatSettings::retains_edit_history(&self) -> bool
 pub fn jmap_chat_server::ChatSettings::search_capability(&self, &Self::CallerCtx, &jmap_types::id::Id) -> impl core::future::future::Future<Output = core::result::Result<core::option::Option<jmap_search::capability::SearchCapability>, Self::Error>> + core::marker::Send
+pub fn jmap_chat_server::ChatSettings::supports_member_role(&self, &Self::CallerCtx, &jmap_types::id::Id, &jmap_chat_types::chat::Chat, &jmap_chat_types::chat::ChatMemberRole) -> bool
 pub fn jmap_chat_server::ChatSettings::trust_capability(&self, &Self::CallerCtx, &jmap_types::id::Id) -> impl core::future::future::Future<Output = core::result::Result<core::option::Option<jmap_chat_types::capability::ChatTrustCapability>, Self::Error>> + core::marker::Send
 impl<C: jmap_server::caller::MemoryCaller> jmap_chat_server::ChatSettings for jmap_chat_server::memory::MemoryBackend<C>
 pub fn jmap_chat_server::memory::MemoryBackend<C>::limits(&self, &C, &jmap_types::id::Id) -> jmap_chat_server::ChatLimits
@@ -709,6 +712,7 @@ pub fn jmap_chat_server::memory::MemoryBackend<C>::maintains_unread_count(&self)
 pub async fn jmap_chat_server::memory::MemoryBackend<C>::owner_user_id(&self, &C, &jmap_types::id::Id) -> core::result::Result<core::option::Option<alloc::string::String>, Self::Error>
 pub fn jmap_chat_server::memory::MemoryBackend<C>::retains_edit_history(&self) -> bool
 pub async fn jmap_chat_server::memory::MemoryBackend<C>::search_capability(&self, &C, &jmap_types::id::Id) -> core::result::Result<core::option::Option<jmap_search::capability::SearchCapability>, Self::Error>
+pub fn jmap_chat_server::memory::MemoryBackend<C>::supports_member_role(&self, &C, &jmap_types::id::Id, &jmap_chat_types::chat::Chat, &jmap_chat_types::chat::ChatMemberRole) -> bool
 pub async fn jmap_chat_server::memory::MemoryBackend<C>::trust_capability(&self, &C, &jmap_types::id::Id) -> core::result::Result<core::option::Option<jmap_chat_types::capability::ChatTrustCapability>, Self::Error>
 impl<T: jmap_chat_server::DelegateChatSettings> jmap_chat_server::ChatSettings for T
 pub fn T::limits(&self, &Self::CallerCtx, &jmap_types::id::Id) -> jmap_chat_server::ChatLimits
@@ -716,6 +720,7 @@ pub fn T::maintains_unread_count(&self) -> bool
 pub fn T::owner_user_id(&self, &Self::CallerCtx, &jmap_types::id::Id) -> impl core::future::future::Future<Output = core::result::Result<core::option::Option<alloc::string::String>, Self::Error>> + core::marker::Send
 pub fn T::retains_edit_history(&self) -> bool
 pub fn T::search_capability(&self, &Self::CallerCtx, &jmap_types::id::Id) -> impl core::future::future::Future<Output = core::result::Result<core::option::Option<jmap_search::capability::SearchCapability>, Self::Error>> + core::marker::Send
+pub fn T::supports_member_role(&self, &Self::CallerCtx, &jmap_types::id::Id, &jmap_chat_types::chat::Chat, &jmap_chat_types::chat::ChatMemberRole) -> bool
 pub fn T::trust_capability(&self, &Self::CallerCtx, &jmap_types::id::Id) -> impl core::future::future::Future<Output = core::result::Result<core::option::Option<jmap_chat_types::capability::ChatTrustCapability>, Self::Error>> + core::marker::Send
 pub trait jmap_chat_server::ChatSpaces: jmap_server::backend::JmapBackend
 pub fn jmap_chat_server::ChatSpaces::apply_space_metadata_patch(&self, &Self::CallerCtx, &jmap_types::id::Id, &jmap_types::id::Id, jmap_chat_types::space_set::SpaceMetadataPatch) -> impl core::future::future::Future<Output = core::result::Result<core::option::Option<jmap_chat_types::space::Space>, jmap_server::backend::BackendSetError<Self::Error>>> + core::marker::Send

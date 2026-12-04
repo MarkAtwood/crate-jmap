@@ -34,7 +34,6 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use jmap_chat_types::ChatComparator;
-use jmap_chat_types::SPEC_CHAT_MEMBER_ROLES;
 use jmap_chat_types::{Chat, ChatKind, ChatMember, ChatMemberRole, Message, ReadPosition};
 use jmap_types::{Id, JmapError, PatchObject, UTCDate};
 use serde::Deserialize;
@@ -84,12 +83,15 @@ const KIND_SCOPED_CREATE_PROPS: &[(&str, ChatKind)] = &[
     ("spaceId", ChatKind::Channel),
 ];
 
-/// Whether `account_id` holds the `"admin"` role in `chat.members`.
+/// Whether `account_id` holds a role with admin authority in
+/// `chat.members`: `"admin"`, or `"owner"`, which draft-atwood-jmap-chat-00
+/// §`ChatMember` has a server that recognizes it treat as `"admin"`
+/// ([`ChatMemberRole::has_admin_authority`]).
 pub(crate) fn is_chat_admin(chat: &Chat, account_id: &Id) -> bool {
     chat.members
         .iter()
         .flatten()
-        .any(|m| m.id == *account_id && m.role == ChatMemberRole::Admin)
+        .any(|m| m.id == *account_id && m.role.has_admin_authority())
 }
 
 /// One `addMembers` or `updateMemberRoles` entry.
@@ -104,8 +106,9 @@ struct MemberRoleEntry {
 /// patch closes the group.
 ///
 /// Per draft-atwood-jmap-chat-00 §Chat/set "Updating a Chat":
-/// - a malformed entry, or a `role` other than `"admin"` or `"member"`,
-///   is `invalidProperties` naming the key; an `updateMemberRoles` entry
+/// - a malformed entry, or a `role` the server does not support for the
+///   Chat (`supports_role`, [`ChatSettings::supports_member_role`](crate::ChatSettings::supports_member_role)), is
+///   `invalidProperties` naming the key; an `updateMemberRoles` entry
 ///   must carry a `role` and name a current member;
 /// - "all require admin role, except leaving the group": a non-admin may
 ///   only send `removeMembers` listing just their own id, else
@@ -126,6 +129,7 @@ fn apply_member_patch_keys(
     owner_id: &Id,
     patch: &serde_json::Map<String, Value>,
     max_members: u32,
+    supports_role: &dyn Fn(&ChatMemberRole) -> bool,
 ) -> Result<(Vec<ChatMember>, bool), Box<SetError>> {
     fn parse<T: serde::de::DeserializeOwned>(
         patch: &serde_json::Map<String, Value>,
@@ -139,7 +143,7 @@ fn apply_member_patch_keys(
                 Box::new(SetError::new(SetErrorType::InvalidProperties).with_properties([key]))
             })
     }
-    let valid_role = |role: &ChatMemberRole| SPEC_CHAT_MEMBER_ROLES.contains(&role.as_str());
+    let valid_role = |role: &ChatMemberRole| supports_role(role);
     let invalid =
         |key: &str| Box::new(SetError::new(SetErrorType::InvalidProperties).with_properties([key]));
     let forbidden =
@@ -203,14 +207,14 @@ fn apply_member_patch_keys(
                 .ok_or_else(|| invalid("updateMemberRoles"))?;
             member.role = entry.role.clone().expect("role checked above");
         }
-        if !members.is_empty() && members.iter().all(|m| m.role != ChatMemberRole::Admin) {
+        if !members.is_empty() && !members.iter().any(|m| m.role.has_admin_authority()) {
             return Err(forbidden("the last admin may not demote themselves"));
         }
     }
     let closes = is_admin
         && members.iter().all(|m| m.id != *owner_id)
         && !members.is_empty()
-        && members.iter().all(|m| m.role != ChatMemberRole::Admin);
+        && !members.iter().any(|m| m.role.has_admin_authority());
     Ok((members, closes))
 }
 
@@ -1748,7 +1752,17 @@ fn apply_member_keys<B: ChatBackend>(
         .backend
         .limits(ctx.caller, ctx.account_id)
         .max_group_chat_members;
-    match apply_member_patch_keys(chat, ctx.account_id, patch.as_map(), max_members) {
+    let supports_role = |role: &ChatMemberRole| {
+        ctx.backend
+            .supports_member_role(ctx.caller, ctx.account_id, chat, role)
+    };
+    match apply_member_patch_keys(
+        chat,
+        ctx.account_id,
+        patch.as_map(),
+        max_members,
+        &supports_role,
+    ) {
         Ok((members, closes)) => {
             let member_change = Some((members.clone(), closes));
             let map = patch.as_map_mut();

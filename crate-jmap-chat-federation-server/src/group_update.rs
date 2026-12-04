@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use jmap_chat_federation_types::{
     GroupUpdateAction, PeerAck, PeerAvatar, PeerChatMember, PeerGroupUpdateArgs,
 };
-use jmap_chat_types::{Chat, ChatKind, ChatMember, ChatMemberRole, Clearable};
+use jmap_chat_types::{Chat, ChatKind, ChatMember, Clearable};
 use jmap_server::{HandlerOutput, now_utc_string, serialize_value};
 use jmap_types::{Id, JmapError, PatchObject};
 use serde_json::{Map, Value, json};
@@ -37,7 +37,9 @@ use crate::deliver::{
 ///   `forbidden`. For every action, "Once the local Chat record has `closedAt` set, the
 ///   receiving server MUST reject every subsequent `Peer/groupUpdate` for
 ///   that chat with `forbidden`." The sender must be a member, and for
-///   every action but `"leave"` an admin, else `forbidden`.
+///   every action but `"leave"` hold an admin role (`"admin"` or
+///   `"owner"`; an unrecognized role counts as `"member"`), else
+///   `forbidden`.
 /// - `"addMembers"` adds the `addedMembers` not yet members, resolved as
 ///   for `"create"`. `"removeMembers"` and `"updateRoles"` act on the
 ///   named identities that are members and skip the others; an identity
@@ -46,10 +48,11 @@ use crate::deliver::{
 ///   present; `avatar: null` removes `avatarBlobId`. `"leave"` removes
 ///   the sender. `"close"` removes the sender and sets `closedAt`.
 /// - A [`ChatMember`] `role` in `members` or `addedMembers`, or an
-///   `updatedRoles` `role`, other than `"admin"` or `"member"` is
-///   `invalidArguments`; it is not normalized.
-/// - Every rejection, including a missing required array, an empty
-///   identity string or an invalid role, happens before the first write.
+///   `updatedRoles` `role`, is stored as received, a value this crate
+///   does not recognize included ("The receiver stores a value it does
+///   not recognize as received").
+/// - Every rejection, including a missing required array or an empty
+///   identity string, happens before the first write.
 ///
 /// An `avatar` object is fetched through [`FederationBackend::fetch_avatar`]
 /// only after the checks above pass: "After the authorization and
@@ -154,7 +157,10 @@ pub async fn handle_peer_group_update<B: FederationBackend>(
         .as_ref()
         .and_then(|id| members.iter().find(|m| &m.id == id))
         .ok_or_else(JmapError::forbidden)?;
-    if args.action != GroupUpdateAction::Leave && sender.role != ChatMemberRole::Admin {
+    // fed §Peer/groupUpdate: "An admin role is `"admin"`, or a value the
+    // receiver knows to carry that authority, such as `"owner"`"; an
+    // unrecognized role counts as `"member"`.
+    if args.action != GroupUpdateAction::Leave && !sender.role.has_admin_authority() {
         return Err(JmapError::forbidden());
     }
     let sender = sender.id.clone();
@@ -173,7 +179,6 @@ pub async fn handle_peer_group_update<B: FederationBackend>(
         }
         GroupUpdateAction::UpdateRoles => {
             let updates = required(args.updated_roles.as_deref(), "updatedRoles")?;
-            updates.iter().try_for_each(|u| check_role(&u.role))?;
             for update in updates {
                 let id = known(&ctx, &update.id);
                 if let Some(m) = members.iter_mut().find(|m| Some(&m.id) == id.as_ref()) {
@@ -252,8 +257,10 @@ fn required<'a, T>(value: Option<&'a [T]>, name: &str) -> Result<&'a [T], JmapEr
 
 /// Each member `id` and `invitedBy` must be usable as a placeholder's
 /// `identity` and `login`, which draft-atwood-jmap-chat-00 §`ChatContact`
-/// requires to hold "at least one non-whitespace character", and each
-/// `role` must pass [`check_role`].
+/// requires to hold "at least one non-whitespace character". A `role` is
+/// not checked: fed §Peer/groupUpdate has the receiver store "a value it
+/// does not recognize as received, here and in the `ChatMember` entries of
+/// `members` and `addedMembers`".
 fn check_members(members: &[PeerChatMember]) -> Result<(), JmapError> {
     let blank = |s: &str| s.trim().is_empty();
     if members
@@ -264,26 +271,7 @@ fn check_members(members: &[PeerChatMember]) -> Result<(), JmapError> {
             "a member id or invitedBy is not an identity string",
         ));
     }
-    members.iter().try_for_each(|m| check_role(&m.role))
-}
-
-/// A [`ChatMember`] `role` must be `"admin"` or `"member"`, else
-/// `invalidArguments`.
-///
-/// draft-atwood-jmap-chat-00 §`ChatMember` `role`: "Either `"admin"` or
-/// `"member"`"; draft-atwood-jmap-chat-federation-00 §Peer/groupUpdate
-/// `updatedRoles`: "`role` (String, the new role value: `"admin"` or
-/// `"member"`)". Neither draft maps any other value to one of these, so
-/// it is rejected rather than normalized, with the §Error Handling type
-/// for a malformed request (`invalidArguments`, "permanent — do not
-/// retry").
-fn check_role(role: &ChatMemberRole) -> Result<(), JmapError> {
-    match role {
-        ChatMemberRole::Admin | ChatMemberRole::Member => Ok(()),
-        _ => Err(JmapError::invalid_arguments(
-            "a member role is neither \"admin\" nor \"member\"",
-        )),
-    }
+    Ok(())
 }
 
 /// Whether the `ChatContact` `id` is a member of `chat`.

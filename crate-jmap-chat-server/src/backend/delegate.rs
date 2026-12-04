@@ -530,6 +530,17 @@ impl<T: DelegateChatSettings> ChatSettings for T {
         self.chat_settings().retains_edit_history()
     }
 
+    fn supports_member_role(
+        &self,
+        caller: &Self::CallerCtx,
+        account_id: &jmap_types::Id,
+        chat: &jmap_chat_types::Chat,
+        role: &jmap_chat_types::ChatMemberRole,
+    ) -> bool {
+        self.chat_settings()
+            .supports_member_role(caller, account_id, chat, role)
+    }
+
     fn maintains_unread_count(&self) -> bool {
         self.chat_settings().maintains_unread_count()
     }

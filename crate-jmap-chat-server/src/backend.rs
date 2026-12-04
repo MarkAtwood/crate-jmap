@@ -2856,6 +2856,36 @@ pub trait ChatSettings: JmapBackend {
         ChatLimits::default()
     }
 
+    /// Whether group Chat `chat` of `account_id` supports `role` as a
+    /// `ChatMember` role (draft-atwood-jmap-chat-00 §Chat/set "Updating a
+    /// Chat"): "Every server accepts `"admin"` and `"member"` as the
+    /// `role` value in `addMembers` and `updateMemberRoles` entries. A
+    /// server MUST reject a value it does not support for that Chat with an
+    /// `invalidProperties` `SetError`, rather than store a role it will not
+    /// enforce."
+    ///
+    /// `Chat/set` calls this for each `role` an `addMembers` or
+    /// `updateMemberRoles` entry names. It is not consulted for a value
+    /// that reaches the backend from another server or system, which the
+    /// draft has the server store as received.
+    ///
+    /// # Default implementation
+    ///
+    /// `"admin"` and `"member"` only. A backend that enforces more roles,
+    /// for example because the group's authority distinguishes them,
+    /// overrides it; [`ChatMemberRole::has_admin_authority`](jmap_chat_types::ChatMemberRole::has_admin_authority)
+    /// is what the handlers grant admin authority by.
+    fn supports_member_role(
+        &self,
+        _caller: &Self::CallerCtx,
+        _account_id: &jmap_types::Id,
+        _chat: &jmap_chat_types::Chat,
+        role: &jmap_chat_types::ChatMemberRole,
+    ) -> bool {
+        use jmap_chat_types::ChatMemberRole;
+        matches!(role, ChatMemberRole::Admin | ChatMemberRole::Member)
+    }
+
     /// Whether the backend retains edit history for messages.
     ///
     /// Per draft-atwood-jmap-chat-00 commit `0783fc4` ("condition

@@ -28,15 +28,39 @@ impl_string_enum!(ChatKind, "a chat kind string",
 
 /// The `role` of a [`ChatMember`] (draft-atwood-jmap-chat-00 §[`ChatMember`]).
 ///
-/// The draft defines two values: `"admin"` and `"member"`.
-/// `Other(String)` preserves any unrecognized value for lossless round-trip.
+/// An extensible string. The draft defines two base values, `"admin"` and
+/// `"member"`, and recommends `"owner"`, `"moderator"`, `"participant"`,
+/// `"visitor"` and `"banned"` (from XMPP multi-user chat and MIMI room
+/// policy) where one fits; the list is not closed. A value the library does
+/// not recognize is kept as [`Other`](Self::Other), stored as received, and
+/// carries no authority: see [`has_admin_authority`](Self::has_admin_authority).
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq)]
 pub enum ChatMemberRole {
-    /// Group or channel administrator with management permissions.
+    /// `"admin"`: may add and remove members and update the group's
+    /// shared settings.
     Admin,
-    /// Regular member.
+    /// `"member"`: may not.
     Member,
+    /// `"owner"` (recommended): every authority of `"admin"`, and also the
+    /// group's configuration and who its admins are (the XMPP owner
+    /// affiliation).
+    Owner,
+    /// `"moderator"` (recommended): may remove other members' messages and
+    /// participants and decide who may send, but changes neither roles nor
+    /// settings (the XMPP moderator role).
+    Moderator,
+    /// `"participant"` (recommended): present and allowed to send, without
+    /// the persistent membership `"member"` records (the XMPP participant
+    /// role without the member affiliation).
+    Participant,
+    /// `"visitor"` (recommended): may read but not send, as in an XMPP
+    /// moderated room.
+    Visitor,
+    /// `"banned"` (recommended): banned and still listed, as MIMI room
+    /// policy keeps a banned user under the role named "banned"; the XMPP
+    /// outcast affiliation maps to it.
+    Banned,
     /// Catch-all for any unrecognized wire value from a future spec version.
     ///
     /// **Forging caveat**: constructing `ChatMemberRole::Other("admin".into())`
@@ -51,7 +75,26 @@ pub enum ChatMemberRole {
 impl_string_enum!(ChatMemberRole, "a ChatMemberRole wire string",
     "admin"  => Admin,
     "member" => Member,
+    "owner" => Owner,
+    "moderator" => Moderator,
+    "participant" => Participant,
+    "visitor" => Visitor,
+    "banned" => Banned,
 );
+
+impl ChatMemberRole {
+    /// Whether this role carries the authority of `"admin"`
+    /// (draft-atwood-jmap-chat-00 §`ChatMember` `role`): `"admin"`, and
+    /// `"owner"`, which "a server that recognizes it treats ... as
+    /// `"admin"` wherever this document or a companion requires that
+    /// role". Every other value, an unrecognized one included, has none: a
+    /// client "assumes no authority that it cannot read", and a receiving
+    /// server counts an unrecognized value as `"member"`.
+    #[must_use]
+    pub fn has_admin_authority(&self) -> bool {
+        matches!(self, Self::Admin | Self::Owner)
+    }
+}
 
 /// The `historyVisibility` of a group or channel [`Chat`]
 /// (draft-atwood-jmap-chat-00 §Chat Object Fields): which of the Chat's
@@ -127,11 +170,10 @@ pub struct ChatMember {
     pub id: Id,
     /// The `role` property (draft-atwood-jmap-chat-00 §4.9).
     ///
-    /// Wire-observable values are enumerated by the draft as
-    /// `"admin"` or `"member"`; any other string deserializes to
-    /// [`ChatMemberRole::Other`]. Servers MAY designate additional internal
-    /// principals as having admin-equivalent authority; those still
-    /// appear as `"admin"` on the wire.
+    /// An extensible string with `"admin"` and `"member"` as base values;
+    /// a value this library does not recognize deserializes to
+    /// [`ChatMemberRole::Other`] and is kept as received. A client treats
+    /// an unrecognized value as `"member"`.
     pub role: ChatMemberRole,
     /// The `joinedAt` property (draft-atwood-jmap-chat-00 §4.9).
     pub joined_at: UTCDate,
@@ -523,13 +565,20 @@ mod tests {
         assert_eq!(member.invited_by.as_ref().map(|id| id.as_ref()), Some("m0"));
     }
 
-    // Oracle: draft-atwood-jmap-chat-00 §ChatMember: `role` (String):
-    // "Either `"admin"` or `"member"`."
+    // Oracle: draft-atwood-jmap-chat-00 §ChatMember `role` (jmap-chat-spec
+    // 93bb84b): base values `"admin"` and `"member"`, and the recommended
+    // names `"owner"`, `"moderator"`, `"participant"`, `"visitor"` and
+    // `"banned"`. Each decodes to its variant and re-encodes unchanged.
     #[test]
     fn chat_member_role_spec_values_round_trip() {
-        for (wire, want) in [
-            ("admin", ChatMemberRole::Admin),
-            ("member", ChatMemberRole::Member),
+        for (wire, want, admin) in [
+            ("admin", ChatMemberRole::Admin, true),
+            ("member", ChatMemberRole::Member, false),
+            ("owner", ChatMemberRole::Owner, true),
+            ("moderator", ChatMemberRole::Moderator, false),
+            ("participant", ChatMemberRole::Participant, false),
+            ("visitor", ChatMemberRole::Visitor, false),
+            ("banned", ChatMemberRole::Banned, false),
         ] {
             let raw = serde_json::json!({
                 "id": "m1",
@@ -539,19 +588,23 @@ mod tests {
             let member: ChatMember = serde_json::from_value(raw.clone()).expect("deserialize");
             assert_eq!(member.role, want);
             assert_eq!(member.role.as_str(), wire);
+            assert_eq!(member.role.has_admin_authority(), admin, "{wire}");
             assert_eq!(serde_json::to_value(&member).expect("serialize"), raw);
         }
     }
 
-    // Oracle: `"moderator"` is not one of the draft-atwood-jmap-chat-00
-    // §ChatMember role values {"admin", "member"}; it must survive a
-    // round-trip as `Other` per the workspace extras-preservation policy.
+    // Oracle: §ChatMember `role`: "A server stores a value it does not
+    // recognize ... as it received it. A client treats a value it does not
+    // recognize as `"member"`". It survives a round trip as `Other`, with
+    // no admin authority, whatever its spelling.
     #[test]
     fn chat_member_role_unknown_round_trips_via_other() {
-        let raw = r#""moderator""#;
-        let parsed: ChatMemberRole = serde_json::from_str(raw).expect("must deserialize");
-        assert_eq!(parsed, ChatMemberRole::Other("moderator".to_owned()));
-        assert_eq!(serde_json::to_string(&parsed).unwrap(), raw);
+        for raw in [r#""superuser""#, r#""Admin""#, r#""""#, r#""outcast""#] {
+            let parsed: ChatMemberRole = serde_json::from_str(raw).expect("must deserialize");
+            assert!(matches!(parsed, ChatMemberRole::Other(_)), "{raw}");
+            assert!(!parsed.has_admin_authority(), "{raw}");
+            assert_eq!(serde_json::to_string(&parsed).unwrap(), raw);
+        }
     }
 
     // Oracle: ChatMember without invited_by must not emit "invitedBy" key.

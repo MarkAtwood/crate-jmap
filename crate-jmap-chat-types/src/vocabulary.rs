@@ -36,16 +36,21 @@ pub const SPEC_PERMISSION_NAMES: &[&str] = &[
     "start_call",
 ];
 
-/// Spec-enumerated values for `ChatMember.role`, per
-/// draft-atwood-jmap-chat-00 §4.9.
+/// The base values of `ChatMember.role`, per draft-atwood-jmap-chat-00
+/// §`ChatMember`: `"admin"` and `"member"`, which "every server accepts" in
+/// `addMembers` and `updateMemberRoles`.
 ///
-/// The wire-observable role enum is fixed at two values:
-/// `"admin"` and `"member"`. Servers MAY designate additional
-/// internal principals as having admin-equivalent authority
-/// (server admins, dedicated moderator roles, automated systems,
-/// etc.); from a remote peer's perspective these still appear as
-/// `"admin"` on the wire.
+/// The role is an extensible string: a server MAY use other values, and
+/// [`RECOMMENDED_CHAT_MEMBER_ROLES`] lists the names the draft recommends.
 pub const SPEC_CHAT_MEMBER_ROLES: &[&str] = &["admin", "member"];
+
+/// The `ChatMember.role` names draft-atwood-jmap-chat-00 §`ChatMember`
+/// recommends for a value it does not define, "when one fits": the union
+/// of XMPP multi-user chat's roles and affiliations (XEP-0045 §5) and
+/// MIMI room policy's one fixed role name (room-policy-04 §3, §8.1). "The
+/// list is a recommendation and not a closed set."
+pub const RECOMMENDED_CHAT_MEMBER_ROLES: &[&str] =
+    &["owner", "moderator", "participant", "visitor", "banned"];
 
 /// Spec-enumerated values for `ChannelPermission.target_type`, per
 /// draft-atwood-jmap-chat-00 §4.15.

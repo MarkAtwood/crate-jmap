@@ -781,62 +781,85 @@ async fn group_update_roles_by_an_admin() {
     );
 }
 
-/// Compliance §1.9 and §13.3 (jmap-chat-compliance-tests.md, jmap-chat-spec
-/// 120db2c): "Via `Peer/groupUpdate` create, send members with `role:
-/// "owner"` or `role: "guest"`. Verify the server either rejects or
-/// normalizes to "member". Only `"admin"` and `"member"` are valid." chat
-/// §ChatMember `role`: "Either `"admin"` or `"member"`". This crate
-/// rejects, with `invalidArguments` (fed §Error Handling), and the
-/// rejected request creates no placeholder (fed §User References in Peer
-/// Methods: "a rejected request creates none").
+/// fed §Peer/groupUpdate `updatedRoles` (jmap-chat-spec 93bb84b): "The
+/// receiver stores a value it does not recognize as received, here and in
+/// the ChatMember entries of `members` and `addedMembers`". A create
+/// carrying roles this crate does not recognize, or recognizes only as a
+/// recommendation, stores each as received.
 #[tokio::test]
-async fn group_create_with_an_invalid_role_is_invalid_arguments() {
+async fn group_create_stores_any_role_as_received() {
     for role in ["owner", "guest", "Admin", ""] {
         let fed = Fed::new();
         let args = group_args(
             "create",
             json!({"members": [peer_member(BOB, "admin"), peer_member(ERIN, role)]}),
         );
-        assert_error(fed.group_update(args).await, "invalidArguments");
-        assert_eq!(chat(&fed, GROUP).await, None, "{role}");
-        assert_eq!(fed.contacts().await.len(), 1, "{role}");
+        fed.group_update(args).await.expect("accepted");
+        let chat = chat(&fed, GROUP).await.expect("group");
+        let roles: Vec<&Value> = chat["members"]
+            .as_array()
+            .expect("members")
+            .iter()
+            .map(|m| &m["role"])
+            .collect();
+        assert!(roles.contains(&&json!(role)), "{role}: {chat}");
     }
 }
 
-/// As above, for `addedMembers`, which fed §Peer/groupUpdate resolves "as
-/// for `members`": the group is left unchanged.
+/// As above, for `addedMembers`.
 #[tokio::test]
-async fn group_add_members_with_an_invalid_role_is_invalid_arguments() {
+async fn group_add_members_stores_any_role_as_received() {
     let fed = Fed::new();
     fed.seed("Chat", group(&[(ACCOUNT, "member"), (BOB_ID, "admin")]));
     let args = group_args(
         "addMembers",
-        json!({"addedMembers": [peer_member(ERIN, "member"), peer_member(DAVE, "owner")]}),
+        json!({"addedMembers": [peer_member(ERIN, "member"), peer_member(DAVE, "moderator:junior")]}),
     );
-    assert_error(fed.group_update(args).await, "invalidArguments");
+    fed.group_update(args).await.expect("accepted");
     let chat = chat(&fed, GROUP).await.expect("group");
-    assert_eq!(member_ids(&chat), vec![ACCOUNT, BOB_ID]);
-    assert_eq!(fed.contacts().await.len(), 1);
+    assert_eq!(chat["members"].as_array().expect("members").len(), 4);
+    assert_eq!(chat["members"][3]["role"], json!("moderator:junior"));
 }
 
-/// fed §Peer/groupUpdate `updatedRoles`: "`role` (String, the new role
-/// value: `"admin"` or `"member"`)". An entry with any other role rejects
-/// the whole request, valid entries included.
+/// `updatedRoles` stores an unrecognized role as received.
 #[tokio::test]
-async fn group_update_roles_with_an_invalid_role_is_invalid_arguments() {
+async fn group_update_roles_stores_any_role_as_received() {
     let fed = Fed::new();
     fed.seed("Chat", group(&[(ACCOUNT, "member"), (BOB_ID, "admin")]));
     let args = group_args(
         "updateRoles",
         json!({"updatedRoles": [
-            {"id": OWNER, "role": "admin"},
+            {"id": OWNER, "role": "superuser"},
             {"id": BOB, "role": "owner"},
         ]}),
     );
-    assert_error(fed.group_update(args).await, "invalidArguments");
+    fed.group_update(args).await.expect("accepted");
     let chat = chat(&fed, GROUP).await.expect("group");
-    assert_eq!(chat["members"][0]["role"], json!("member"));
-    assert_eq!(chat["members"][1]["role"], json!("admin"));
+    assert_eq!(chat["members"][0]["role"], json!("superuser"));
+    assert_eq!(chat["members"][1]["role"], json!("owner"));
+}
+
+/// fed §Peer/groupUpdate: "An admin role is `"admin"`, or a value the
+/// receiver knows to carry that authority, such as `"owner"`", and a value
+/// the receiver does not recognize "counts as `"member"` when the receiver
+/// authorizes later calls against its record". A sender recorded as
+/// `"owner"` may update metadata; one recorded under an unrecognized role
+/// may not.
+#[tokio::test]
+async fn group_update_authorizes_owner_and_not_unknown_roles() {
+    for (role, allowed) in [("owner", true), ("superuser", false), ("moderator", false)] {
+        let fed = Fed::new();
+        fed.seed("Chat", group(&[(ACCOUNT, "member"), (BOB_ID, role)]));
+        let args = group_args("updateMetadata", json!({"name": "renamed"}));
+        let result = fed.group_update(args).await;
+        if allowed {
+            result.expect("an owner may update metadata");
+            let chat = chat(&fed, GROUP).await.expect("group");
+            assert_eq!(chat["name"], json!("renamed"), "{role}");
+        } else {
+            assert_error(result, "forbidden");
+        }
+    }
 }
 
 /// A `Peer/groupUpdate` `avatar` object (fed 6bcd9d8 L668: "the

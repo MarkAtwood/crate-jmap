@@ -236,10 +236,17 @@ impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::ChatKind
 pub fn jmap_chat_types::ChatKind::deserialize<D: serde_core::de::Deserializer<'de>>(D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
 #[non_exhaustive] pub enum jmap_chat_types::ChatMemberRole
 pub jmap_chat_types::ChatMemberRole::Admin
+pub jmap_chat_types::ChatMemberRole::Banned
 pub jmap_chat_types::ChatMemberRole::Member
+pub jmap_chat_types::ChatMemberRole::Moderator
 pub jmap_chat_types::ChatMemberRole::Other(alloc::string::String)
+pub jmap_chat_types::ChatMemberRole::Owner
+pub jmap_chat_types::ChatMemberRole::Participant
+pub jmap_chat_types::ChatMemberRole::Visitor
 impl jmap_chat_types::ChatMemberRole
 pub fn jmap_chat_types::ChatMemberRole::as_str(&self) -> &str
+impl jmap_chat_types::ChatMemberRole
+pub fn jmap_chat_types::ChatMemberRole::has_admin_authority(&self) -> bool
 impl core::clone::Clone for jmap_chat_types::ChatMemberRole
 pub fn jmap_chat_types::ChatMemberRole::clone(&self) -> jmap_chat_types::ChatMemberRole
 impl core::cmp::PartialEq for jmap_chat_types::ChatMemberRole
@@ -2228,6 +2235,7 @@ pub const jmap_chat_types::JMAP_CHAT_URI: &str
 pub const jmap_chat_types::JMAP_CHAT_WEBSOCKET_URI: &str
 pub const jmap_chat_types::JMAP_URI_TASK_TYPE: &str
 pub const jmap_chat_types::MANDATORY_DID_METHODS: &[&str]
+pub const jmap_chat_types::RECOMMENDED_CHAT_MEMBER_ROLES: &[&str]
 pub const jmap_chat_types::SPACE_CALENDAR_ID_PROPERTY: &str
 pub const jmap_chat_types::SPACE_TASK_LIST_ID_PROPERTY: &str
 pub const jmap_chat_types::SPEC_CHANNEL_PERMISSION_TARGET_TYPES: &[&str]

@@ -278,9 +278,11 @@ async fn add_members_over_limit_is_over_quota() {
     );
 }
 
-/// "The `role` value in `addMembers` and `updateMemberRoles` entries MUST
-/// be `"admin"` or `"member"` ({{chat-member}}); the server MUST reject any
-/// other value with an `invalidProperties` SetError."
+/// "Every server accepts `"admin"` and `"member"` as the `role` value in
+/// `addMembers` and `updateMemberRoles` entries ({{chat-member}}). A server
+/// MUST reject a value it does not support for that Chat with an
+/// `invalidProperties` SetError" (jmap-chat-spec 93bb84b). This backend
+/// supports only the two base values.
 #[tokio::test]
 async fn add_members_rejects_unknown_role() {
     let backend = IdentityBackend::new();
@@ -303,9 +305,11 @@ async fn add_members_rejects_unknown_role() {
     );
 }
 
-/// "The `role` value in `addMembers` and `updateMemberRoles` entries MUST
-/// be `"admin"` or `"member"` ({{chat-member}}); the server MUST reject any
-/// other value with an `invalidProperties` SetError."
+/// "Every server accepts `"admin"` and `"member"` as the `role` value in
+/// `addMembers` and `updateMemberRoles` entries ({{chat-member}}). A server
+/// MUST reject a value it does not support for that Chat with an
+/// `invalidProperties` SetError" (jmap-chat-spec 93bb84b). This backend
+/// supports only the two base values.
 #[tokio::test]
 async fn update_member_roles_rejects_unknown_role() {
     let backend = IdentityBackend::new();

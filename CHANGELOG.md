@@ -136,6 +136,23 @@ wire behaviour that a conforming peer can observe.
 
 ### Changed
 
+- **jmap-chat-types**, **jmap-chat-server**,
+  **jmap-chat-federation-server**: `ChatMember.role` is an extensible
+  string (draft-atwood-jmap-chat-00 §`ChatMember`, jmap-chat-spec
+  93bb84b). `ChatMemberRole` gains the recommended `Owner`, `Moderator`,
+  `Participant`, `Visitor` and `Banned`, so those wire strings no longer
+  decode to `Other`; `ChatMemberRole::has_admin_authority` is true for
+  `admin` and `owner`; `RECOMMENDED_CHAT_MEMBER_ROLES` lists the
+  recommended names. jmap-chat-server gains
+  `ChatSettings::supports_member_role` (default: `admin` and `member`,
+  forwarded by `DelegateChatSettings`) and `MemoryBackend::with_member_roles`;
+  `Chat/set` refuses with `invalidProperties` only a role the backend does
+  not support for the Chat, and grants admin authority to `owner` too.
+  **BREAKING** (wire): `Peer/groupUpdate` now stores any `role` in
+  `members`, `addedMembers` and `updatedRoles` as received, where it used
+  to answer anything but `admin` and `member` with `invalidArguments`;
+  a sender holding `owner` passes the admin check, and one holding an
+  unrecognized role is `forbidden` as a member is.
 - **BREAKING** **jmap-chat-types**, **jmap-chat-server**: the identity and
   trust properties move behind their own capability,
   `urn:ietf:params:jmap:chat:trust` (draft-atwood-jmap-chat-00 §End-to-End
