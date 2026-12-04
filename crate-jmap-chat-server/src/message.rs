@@ -1779,6 +1779,16 @@ async fn create_target_chat<B: ChatBackend>(
         return Err(json!({ "type": "forbidden", "description": "the group is closed" }));
     }
 
+    // draft-atwood-jmap-chat-00 §Invitations: "while the invitation
+    // stands it rejects a `Message/set` create in the Chat with a
+    // `forbidden` SetError."
+    if crate::chat::owner_is_invited(&chat, ctx.account_id) {
+        return Err(json!({
+            "type": "forbidden",
+            "description": "the owner is invited to this group and has not accepted",
+        }));
+    }
+
     // draft-atwood-jmap-chat-00 §Space `closedAt`: "After it is
     // set, the Space's channels are read-only: the server MUST
     // reject every `Message/set` create in them with a

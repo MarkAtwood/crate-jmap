@@ -677,6 +677,69 @@ const CHAT_ID_PROPERTIES: &[&str] = &[
 /// adds "for Chats bound to a room" (String\[], `ChatContact` ids).
 const KICK_MEMBERS_KEY: &str = "kickMembers";
 
+/// The `Chat/set` update key with which an invited owner accepts
+/// (draft-atwood-jmap-chat-00 §Chat/set "Updating a Chat", §Invitations).
+const ACCEPT_INVITATION_KEY: &str = "acceptInvitation";
+
+/// Whether `account_id`'s own entry in `chat.members` has a `membership`,
+/// that is, the owner is invited and has not joined
+/// (draft-atwood-jmap-chat-00 §Invitations; an unrecognized value reads as
+/// `"invited"`).
+pub(crate) fn owner_is_invited(chat: &Chat, account_id: &Id) -> bool {
+    chat.members
+        .iter()
+        .flatten()
+        .any(|m| m.id == *account_id && m.membership.as_ref().is_some_and(|s| s.is_pending()))
+}
+
+/// Replace [`ACCEPT_INVITATION_KEY`] in `patch`, when present, by the
+/// `members` that accepting stores: the owner's entry without
+/// `membership`.
+///
+/// draft-atwood-jmap-chat-00 §Chat/set "Updating a Chat": "For a group
+/// chat in which the owner's own `ChatMember` has `membership` `"invited"`,
+/// the owner may update `acceptInvitation` (Boolean), whose only accepted
+/// value is `true`: it accepts the invitation, and the owner's
+/// `membership` becomes absent when the group's authority has admitted
+/// them. A server MUST reject the key with a `forbidden` `SetError` for any
+/// other Chat". A backend whose group authority is elsewhere sees the key
+/// in `ChatRestrictions::may_update_chat` first, and refuses there with
+/// `forbidden` when the authority refuses the acceptance.
+///
+/// # Errors
+///
+/// The `SetError` value for `notUpdated`: `forbidden` for a Chat that is
+/// not a group in which the owner is invited, and `invalidProperties`
+/// naming the key for any value but `true`.
+fn take_accept_invitation(
+    chat: &Chat,
+    account_id: &Id,
+    patch: &mut serde_json::Map<String, Value>,
+) -> Result<(), Value> {
+    let Some(value) = patch.remove(ACCEPT_INVITATION_KEY) else {
+        return Ok(());
+    };
+    if chat.kind != ChatKind::Group || !owner_is_invited(chat, account_id) {
+        return Err(json!({
+            "type": "forbidden",
+            "description": "acceptInvitation applies only to a group Chat the owner is invited to",
+        }));
+    }
+    if value != Value::Bool(true) {
+        return Err(json!({ "type": "invalidProperties", "properties": [ACCEPT_INVITATION_KEY] }));
+    }
+    let mut members = chat.members.clone().unwrap_or_default();
+    for m in &mut members {
+        if m.id == *account_id {
+            m.membership = None;
+        }
+    }
+    let members = serde_json::to_value(&members)
+        .map_err(|e| json!({ "type": "serverFail", "description": e.to_string() }))?;
+    patch.insert("members".to_owned(), members);
+    Ok(())
+}
+
 /// Remove [`KICK_MEMBERS_KEY`] from `patch` and return its ids, or `None`
 /// when the key is absent or lists no one (a kick of nobody is a no-op).
 ///
@@ -738,6 +801,13 @@ const CHAT_ENTRY_ID_PROPERTIES: &[(&str, &str, &str)] = &[
 ///   are `forbidden` unless the Chat is a group and the caller is an admin.
 /// - `pinnedMessageIds` updates are gated by
 ///   [`ChatAccessPolicy::may_set_pinned_messages`](crate::ChatAccessPolicy::may_set_pinned_messages).
+/// - `acceptInvitation: true` on a group Chat in which the owner's own
+///   `ChatMember` has a `membership` removes it (§Invitations); the key is
+///   `forbidden` on any other Chat and `invalidProperties` with any other
+///   value. A backend whose group authority refuses the acceptance
+///   refuses the key in
+///   [`ChatRestrictions::may_update_chat`](crate::ChatRestrictions::may_update_chat).
+///   Declining is `destroy`.
 ///
 /// Returns `(response_args, extra_invocations)`. The extra list is always empty.
 ///
@@ -1486,6 +1556,10 @@ async fn update_one<B: ChatBackend>(
             return Ok(false);
         }
     };
+    if let Err(err) = take_accept_invitation(&chat, ctx.account_id, patch.as_map_mut()) {
+        acc.not_updated.insert(id_str, err);
+        return Ok(false);
+    }
 
     // Nothing left once identical values are dropped (or a literal
     // `{}`): a no-op success with no write (RFC 8620 §5.3).
@@ -1616,11 +1690,14 @@ async fn update_target<B: ChatBackend>(
 
 /// Whether `k` is a `Chat/set` update key §Chat/set "Updating a Chat"
 /// defines: the client-settable Chat properties that are not immutable,
-/// and [`MEMBER_PATCH_KEYS`], plus the mimi draft's [`KICK_MEMBERS_KEY`]
-/// (whole key only). JSON Pointer paths count by their first segment.
+/// and [`MEMBER_PATCH_KEYS`] and [`ACCEPT_INVITATION_KEY`], plus the mimi
+/// draft's [`KICK_MEMBERS_KEY`] (whole keys only). JSON Pointer paths count by their first segment.
 fn is_defined_update_key(k: &str) -> bool {
     let top = k.split('/').next().unwrap_or(k);
-    is_client_updatable::<Chat>(top) || MEMBER_PATCH_KEYS.contains(&top) || k == KICK_MEMBERS_KEY
+    is_client_updatable::<Chat>(top)
+        || MEMBER_PATCH_KEYS.contains(&top)
+        || k == KICK_MEMBERS_KEY
+        || k == ACCEPT_INVITATION_KEY
 }
 
 /// Drop the read-only values of a `Chat/set` update patch that are

@@ -161,6 +161,44 @@ impl HistoryVisibility {
     }
 }
 
+/// The `membership` of a [`ChatMember`] (draft-atwood-jmap-chat-00
+/// §`ChatMember`, §Invitations): a participant's state short of having
+/// joined.
+///
+/// Absent ([`ChatMember::membership`] `None`) once the participant has
+/// joined. "A client treats a value it does not recognize as
+/// `"invited"`, which assumes the least about the participant";
+/// [`is_pending`](Self::is_pending) is true for every value.
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Membership {
+    /// `"invited"`: invited to the group, and has neither accepted nor
+    /// declined.
+    Invited,
+    /// A value not recognized by this version of the library, read as
+    /// [`Invited`](Self::Invited).
+    ///
+    /// **Forging caveat**: `Other("invited".into())` is unequal to
+    /// [`Invited`](Self::Invited) on `PartialEq` but serializes to the same
+    /// wire string. Reserve `Other(s)` for unrecognized strings.
+    Other(String),
+}
+
+impl_string_enum!(Membership, "a membership string",
+    "invited" => Invited,
+);
+
+impl Membership {
+    /// Whether the participant is not yet a member: always `true`, for
+    /// [`Invited`](Self::Invited) and for a value the library does not
+    /// recognize, which reads as `"invited"`. An invited participant "is
+    /// not a member for any other purpose" than being listed.
+    #[must_use]
+    pub fn is_pending(&self) -> bool {
+        true
+    }
+}
+
 /// A member of a [`Chat`].
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -180,6 +218,13 @@ pub struct ChatMember {
     /// The `invitedBy` property (draft-atwood-jmap-chat-00 §4.9).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub invited_by: Option<Id>,
+    /// The server-set `membership` property (draft-atwood-jmap-chat-00
+    /// §`ChatMember`, §Invitations): [`Membership::Invited`] while this
+    /// participant has been invited and has neither accepted nor declined;
+    /// `None` once they have joined, and for every participant of a server
+    /// that records no invitations.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub membership: Option<Membership>,
     /// Catch-all for vendor / site / private extension fields not covered
     /// by the typed fields above. Preserves unknown fields across
     /// deserialize/serialize round-trip per workspace extras-preservation
@@ -191,13 +236,15 @@ pub struct ChatMember {
 impl ChatMember {
     /// Construct a [`ChatMember`] from its required fields.
     ///
-    /// `invited_by` defaults to `None` and `extra` to an empty map.
+    /// `invited_by` and `membership` default to `None` and `extra` to an
+    /// empty map.
     pub fn new(id: Id, role: ChatMemberRole, joined_at: UTCDate) -> Self {
         Self {
             id,
             role,
             joined_at,
             invited_by: None,
+            membership: None,
             extra: serde_json::Map::new(),
         }
     }
@@ -615,6 +662,7 @@ mod tests {
             role: ChatMemberRole::Admin,
             joined_at: UTCDate::from("2026-01-11T09:00:00Z"),
             invited_by: None,
+            membership: None,
             extra: serde_json::Map::new(),
         };
         let output = serde_json::to_string(&member).expect("serialize ChatMember");

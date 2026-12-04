@@ -547,6 +547,33 @@ impl serde_core::ser::Serialize for jmap_chat_types::HistoryVisibility
 pub fn jmap_chat_types::HistoryVisibility::serialize<S: serde_core::ser::Serializer>(&self, S) -> core::result::Result<<S as serde_core::ser::Serializer>::Ok, <S as serde_core::ser::Serializer>::Error>
 impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::HistoryVisibility
 pub fn jmap_chat_types::HistoryVisibility::deserialize<D: serde_core::de::Deserializer<'de>>(D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
+#[non_exhaustive] pub enum jmap_chat_types::Membership
+pub jmap_chat_types::Membership::Invited
+pub jmap_chat_types::Membership::Other(alloc::string::String)
+impl jmap_chat_types::Membership
+pub fn jmap_chat_types::Membership::as_str(&self) -> &str
+impl jmap_chat_types::Membership
+pub fn jmap_chat_types::Membership::is_pending(&self) -> bool
+impl core::clone::Clone for jmap_chat_types::Membership
+pub fn jmap_chat_types::Membership::clone(&self) -> jmap_chat_types::Membership
+impl core::cmp::Eq for jmap_chat_types::Membership
+impl core::cmp::PartialEq for jmap_chat_types::Membership
+pub fn jmap_chat_types::Membership::eq(&self, &jmap_chat_types::Membership) -> bool
+impl core::convert::From<&str> for jmap_chat_types::Membership
+pub fn jmap_chat_types::Membership::from(&str) -> Self
+impl core::convert::From<alloc::string::String> for jmap_chat_types::Membership
+pub fn jmap_chat_types::Membership::from(alloc::string::String) -> Self
+impl core::fmt::Debug for jmap_chat_types::Membership
+pub fn jmap_chat_types::Membership::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for jmap_chat_types::Membership
+pub fn jmap_chat_types::Membership::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for jmap_chat_types::Membership
+pub fn jmap_chat_types::Membership::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::StructuralPartialEq for jmap_chat_types::Membership
+impl serde_core::ser::Serialize for jmap_chat_types::Membership
+pub fn jmap_chat_types::Membership::serialize<S: serde_core::ser::Serializer>(&self, S) -> core::result::Result<<S as serde_core::ser::Serializer>::Ok, <S as serde_core::ser::Serializer>::Error>
+impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::Membership
+pub fn jmap_chat_types::Membership::deserialize<D: serde_core::de::Deserializer<'de>>(D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
 #[non_exhaustive] pub enum jmap_chat_types::MessageComparatorProperty
 pub jmap_chat_types::MessageComparatorProperty::Other(alloc::string::String)
 pub jmap_chat_types::MessageComparatorProperty::ReceivedAt
@@ -1397,6 +1424,7 @@ pub jmap_chat_types::ChatMember::extra: serde_json::map::Map<alloc::string::Stri
 pub jmap_chat_types::ChatMember::id: jmap_types::id::Id
 pub jmap_chat_types::ChatMember::invited_by: core::option::Option<jmap_types::id::Id>
 pub jmap_chat_types::ChatMember::joined_at: jmap_types::id::UTCDate
+pub jmap_chat_types::ChatMember::membership: core::option::Option<jmap_chat_types::Membership>
 pub jmap_chat_types::ChatMember::role: jmap_chat_types::ChatMemberRole
 impl jmap_chat_types::ChatMember
 pub fn jmap_chat_types::ChatMember::new(jmap_types::id::Id, jmap_chat_types::ChatMemberRole, jmap_types::id::UTCDate) -> Self

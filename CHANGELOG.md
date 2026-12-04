@@ -14,6 +14,17 @@ wire behaviour that a conforming peer can observe.
 
 ### Added
 
+- **jmap-chat-types**, **jmap-chat-server**: directed invitations
+  (draft-atwood-jmap-chat-00 §Invitations, jmap-chat-spec 84e91a4).
+  `ChatMember::membership` and `Membership` (`invited`, and `Other`, which
+  reads as invited: `is_pending` is always true). `Chat/set` takes the
+  `acceptInvitation` update key: `true` on a group Chat in which the
+  owner's own entry has a `membership` removes it; on any other Chat it is
+  `forbidden`, and any other value is `invalidProperties`. A backend whose
+  group authority refuses the acceptance refuses it in
+  `ChatRestrictions::may_update_chat`, which now sees the key. `Message/set`
+  create in a Chat to which the owner is invited is `forbidden`. Declining
+  is the existing `Chat/set` destroy.
 - **jmap-chat-types**, **jmap-chat-server**, **jmap-chat-mimi-types**:
   core `Message/reportAbuse` (draft-atwood-jmap-chat-00
   §Message/reportAbuse, jmap-chat-spec c4e592c). jmap-chat-types gets
