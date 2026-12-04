@@ -184,7 +184,7 @@ pub use capability::{
 };
 pub use chat::{
     ChannelPermission, ChannelPermissionTargetType, Chat, ChatBan, ChatKind, ChatMember,
-    ChatMemberRole,
+    ChatMemberRole, HistoryVisibility,
 };
 pub use clearable::Clearable;
 pub use contact::{ChatContact, ChatContactDevice, ComparisonCodeCovers, Endpoint, Trust};

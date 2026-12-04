@@ -53,6 +53,71 @@ impl_string_enum!(ChatMemberRole, "a ChatMemberRole wire string",
     "member" => Member,
 );
 
+/// The `historyVisibility` of a group or channel [`Chat`]
+/// (draft-atwood-jmap-chat-00 §Chat Object Fields): which of the Chat's
+/// Messages from before a member joined the server gives that member.
+///
+/// It describes what the server does; it is not a setting, and promises
+/// nothing about any one Message. A value the draft does not define SHOULD
+/// take the form `base:detail`; it is kept as [`Other`](Self::Other) and
+/// round-trips unchanged, and [`base`](Self::base) gives the value a reader
+/// acts on.
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum HistoryVisibility {
+    /// `"joined"`: only Messages from the member's joining onwards.
+    Joined,
+    /// `"invited"`: Messages from the time the member was invited onwards,
+    /// or from joining where there was no invitation.
+    Invited,
+    /// `"shared"`: every Message the server holds for the Chat, whenever
+    /// the member joined.
+    Shared,
+    /// A value not recognized by this version of the library, stored as
+    /// received.
+    ///
+    /// **Forging caveat**: `Other("shared".into())` is unequal to
+    /// [`Shared`](Self::Shared) on `PartialEq` but serializes to the same
+    /// wire string. Reserve `Other(s)` for unrecognized strings.
+    Other(String),
+}
+
+impl_string_enum!(HistoryVisibility, "a history visibility string",
+    "joined" => Joined,
+    "invited" => Invited,
+    "shared" => Shared,
+);
+
+impl HistoryVisibility {
+    /// The defined value a reader acts on (draft-atwood-jmap-chat-00
+    /// §Chat `historyVisibility`): a defined value is itself; "a reader
+    /// that does not recognize the whole value uses `base`" of a
+    /// `base:detail` value whose `base` is defined; and "a value that is
+    /// neither one of the three nor of that form reads as `"joined"`".
+    ///
+    /// ```
+    /// use jmap_chat_types::HistoryVisibility;
+    ///
+    /// let v: HistoryVisibility = serde_json::from_str(r#""shared:since-2020""#).unwrap();
+    /// assert_eq!(v.base(), HistoryVisibility::Shared);
+    /// let v: HistoryVisibility = serde_json::from_str(r#""world_readable""#).unwrap();
+    /// assert_eq!(v.base(), HistoryVisibility::Joined);
+    /// ```
+    #[must_use]
+    pub fn base(&self) -> Self {
+        match self {
+            Self::Joined => Self::Joined,
+            Self::Invited => Self::Invited,
+            Self::Shared => Self::Shared,
+            Self::Other(s) => match s.split_once(':').map(|(base, _)| base) {
+                Some("invited") => Self::Invited,
+                Some("shared") => Self::Shared,
+                _ => Self::Joined,
+            },
+        }
+    }
+}
+
 /// A member of a [`Chat`].
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -228,6 +293,14 @@ pub struct Chat {
     /// §4.10). Group chats only; absent while the group is open.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub closed_at: Option<UTCDate>,
+    /// The server-set `historyVisibility` property
+    /// (draft-atwood-jmap-chat-00 §Chat Object Fields). Group and channel
+    /// Chats only: which of the Chat's earlier Messages the server gives a
+    /// member who joins. `None` says the server does not report it, not
+    /// that any value applies; see [`HistoryVisibility::base`] for an
+    /// unrecognized value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history_visibility: Option<HistoryVisibility>,
     /// The server-set `activeCallId` property (draft-atwood-jmap-chat-00
     /// §4.10): the id of the active `VTCCall` bound to this Chat. Typed
     /// `String|null`, so `None` serializes as `null`, and it is not a
@@ -319,6 +392,7 @@ impl Chat {
             receipt_sharing: None,
             message_expiry_seconds: None,
             closed_at: None,
+            history_visibility: None,
             active_call_id: None,
             active_call_account_id: None,
             metadata: None,

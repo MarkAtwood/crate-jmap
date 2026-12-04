@@ -58,6 +58,9 @@ pub enum ChatProperty {
     ReceiptSharing,
     /// The `messageExpirySeconds` property (draft-atwood-jmap-chat-00 §4.10).
     MessageExpirySeconds,
+    /// The `historyVisibility` property (draft-atwood-jmap-chat-00 §Chat
+    /// Object Fields).
+    HistoryVisibility,
 }
 
 /// Property selector for [`crate::Message`] `/get` and `/set`.
@@ -339,8 +342,8 @@ impl jmap_object_history_types::HistoryObject for crate::Chat {}
 
 /// draft-atwood-jmap-chat-00 §Chat Object Fields (lines 580-664): `id` and
 /// `createdAt` are "immutable, server-set"; `closedAt`, `lastMessageAt`,
-/// `unreadCount`, `activeCallId` and `activeCallAccountId` are
-/// "server-set"; `kind` and `contactId` are "immutable".
+/// `unreadCount`, `historyVisibility`, `activeCallId` and
+/// `activeCallAccountId` are "server-set"; `kind` and `contactId` are "immutable".
 ///
 /// §Chat/set never accepts `members` (changed by the `addMembers`,
 /// `removeMembers` and `updateMemberRoles` patch keys) or the channel
@@ -360,6 +363,7 @@ impl SetObject for crate::Chat {
         "closedAt",
         "lastMessageAt",
         "unreadCount",
+        "historyVisibility",
         "activeCallId",
         "activeCallAccountId",
         "members",
@@ -759,6 +763,7 @@ mod tests {
             receipt_sharing: Some(true),
             message_expiry_seconds: Some(1),
             closed_at: Some(date()),
+            history_visibility: Some(crate::HistoryVisibility::Joined),
             active_call_id: Some(Id::from("v1")),
             active_call_account_id: Some(Id::from("a1")),
             metadata: Some(de(json!({"acme.example.com": {"memo": "m"}}))),

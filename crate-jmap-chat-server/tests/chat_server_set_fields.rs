@@ -216,3 +216,42 @@ async fn read_only_change_of_missing_chat_is_not_found() {
     .expect("Chat/set");
     assert_eq!(resp["notUpdated"]["nope"]["type"], "notFound", "{resp}");
 }
+
+/// draft-atwood-jmap-chat-00 §Chat `historyVisibility` (jmap-chat-spec
+/// 495a43d): "(String, optional, server-set) ... a description of what
+/// the server does rather than a setting: a client cannot change it".
+/// `Chat/get` returns the stored value, an unknown one as received, and
+/// `Chat/set` refuses a change with `invalidProperties`.
+#[tokio::test]
+async fn history_visibility_is_server_set() {
+    let backend = MemoryBackend::<()>::default();
+    backend.register_account(&Id::from(ACCOUNT_ID));
+    backend.insert_object_for_test(
+        "Chat",
+        ACCOUNT_ID,
+        CHAT,
+        json!({
+            "id": CHAT,
+            "kind": "group",
+            "createdAt": "2026-01-01T00:00:00Z",
+            "unreadCount": 0,
+            "historyVisibility": "shared:since-creation",
+        }),
+    );
+    assert_eq!(
+        stored(&backend).await["historyVisibility"],
+        json!("shared:since-creation")
+    );
+    for value in [json!("joined"), Value::Null] {
+        let resp = update(&backend, json!({ "historyVisibility": value })).await;
+        assert_eq!(
+            resp["notUpdated"][CHAT],
+            json!({ "type": "invalidProperties", "properties": ["historyVisibility"] }),
+            "{value}: {resp}"
+        );
+    }
+    assert_eq!(
+        stored(&backend).await["historyVisibility"],
+        json!("shared:since-creation")
+    );
+}

@@ -297,6 +297,7 @@ pub jmap_chat_types::ChatProperty::CategoryId
 pub jmap_chat_types::ChatProperty::ContactId
 pub jmap_chat_types::ChatProperty::CreatedAt
 pub jmap_chat_types::ChatProperty::Description
+pub jmap_chat_types::ChatProperty::HistoryVisibility
 pub jmap_chat_types::ChatProperty::Id
 pub jmap_chat_types::ChatProperty::Kind
 pub jmap_chat_types::ChatProperty::LastMessageAt
@@ -482,6 +483,35 @@ impl serde_core::ser::Serialize for jmap_chat_types::EphemeralMessage
 pub fn jmap_chat_types::EphemeralMessage::serialize<S: serde_core::ser::Serializer>(&self, S) -> core::result::Result<<S as serde_core::ser::Serializer>::Ok, <S as serde_core::ser::Serializer>::Error>
 impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::EphemeralMessage
 pub fn jmap_chat_types::EphemeralMessage::deserialize<D: serde_core::de::Deserializer<'de>>(D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
+#[non_exhaustive] pub enum jmap_chat_types::HistoryVisibility
+pub jmap_chat_types::HistoryVisibility::Invited
+pub jmap_chat_types::HistoryVisibility::Joined
+pub jmap_chat_types::HistoryVisibility::Other(alloc::string::String)
+pub jmap_chat_types::HistoryVisibility::Shared
+impl jmap_chat_types::HistoryVisibility
+pub fn jmap_chat_types::HistoryVisibility::as_str(&self) -> &str
+impl jmap_chat_types::HistoryVisibility
+pub fn jmap_chat_types::HistoryVisibility::base(&self) -> Self
+impl core::clone::Clone for jmap_chat_types::HistoryVisibility
+pub fn jmap_chat_types::HistoryVisibility::clone(&self) -> jmap_chat_types::HistoryVisibility
+impl core::cmp::Eq for jmap_chat_types::HistoryVisibility
+impl core::cmp::PartialEq for jmap_chat_types::HistoryVisibility
+pub fn jmap_chat_types::HistoryVisibility::eq(&self, &jmap_chat_types::HistoryVisibility) -> bool
+impl core::convert::From<&str> for jmap_chat_types::HistoryVisibility
+pub fn jmap_chat_types::HistoryVisibility::from(&str) -> Self
+impl core::convert::From<alloc::string::String> for jmap_chat_types::HistoryVisibility
+pub fn jmap_chat_types::HistoryVisibility::from(alloc::string::String) -> Self
+impl core::fmt::Debug for jmap_chat_types::HistoryVisibility
+pub fn jmap_chat_types::HistoryVisibility::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for jmap_chat_types::HistoryVisibility
+pub fn jmap_chat_types::HistoryVisibility::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for jmap_chat_types::HistoryVisibility
+pub fn jmap_chat_types::HistoryVisibility::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::StructuralPartialEq for jmap_chat_types::HistoryVisibility
+impl serde_core::ser::Serialize for jmap_chat_types::HistoryVisibility
+pub fn jmap_chat_types::HistoryVisibility::serialize<S: serde_core::ser::Serializer>(&self, S) -> core::result::Result<<S as serde_core::ser::Serializer>::Ok, <S as serde_core::ser::Serializer>::Error>
+impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::HistoryVisibility
+pub fn jmap_chat_types::HistoryVisibility::deserialize<D: serde_core::de::Deserializer<'de>>(D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
 #[non_exhaustive] pub enum jmap_chat_types::MessageComparatorProperty
 pub jmap_chat_types::MessageComparatorProperty::Other(alloc::string::String)
 pub jmap_chat_types::MessageComparatorProperty::ReceivedAt
@@ -1055,6 +1085,7 @@ pub jmap_chat_types::Chat::contact_id: core::option::Option<jmap_types::id::Id>
 pub jmap_chat_types::Chat::created_at: jmap_types::id::UTCDate
 pub jmap_chat_types::Chat::description: core::option::Option<alloc::string::String>
 pub jmap_chat_types::Chat::extra: serde_json::map::Map<alloc::string::String, serde_json::value::Value>
+pub jmap_chat_types::Chat::history_visibility: core::option::Option<jmap_chat_types::HistoryVisibility>
 pub jmap_chat_types::Chat::id: jmap_types::id::Id
 pub jmap_chat_types::Chat::kind: jmap_chat_types::ChatKind
 pub jmap_chat_types::Chat::last_message_at: core::option::Option<jmap_types::id::UTCDate>

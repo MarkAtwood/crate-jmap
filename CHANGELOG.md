@@ -14,6 +14,15 @@ wire behaviour that a conforming peer can observe.
 
 ### Added
 
+- **jmap-chat-types**: `Chat::history_visibility` and `HistoryVisibility`
+  (`joined`, `invited`, `shared`, and `Other` for a value kept as
+  received), the optional server-set `historyVisibility` of
+  draft-atwood-jmap-chat-00 §Chat Object Fields (jmap-chat-spec 495a43d),
+  with `ChatProperty::HistoryVisibility`. `HistoryVisibility::base` gives
+  the value a reader acts on: the base of a `base:detail` value, and
+  `joined` for anything else unrecognized. It is listed in Chat's
+  `SetObject::SERVER_SET`, so **jmap-chat-server**'s `Chat/set` answers a
+  change with `invalidProperties`.
 - **jmap-chat-types**: the identity-trust properties of
   draft-atwood-jmap-chat-00 (jmap-chat-spec 026bcc0). `Trust` (§Trust:
   `invalid`, `changed`, `verified`, `unverified`, `providerVouched`, and
