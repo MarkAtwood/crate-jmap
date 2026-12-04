@@ -57,7 +57,7 @@ macro_rules! account_not_found_test {
 }
 
 account_not_found_test!(ban_get_unknown_account, handle_ban_get, { "ids": null });
-account_not_found_test!(contact_get_unknown_account, handle_contact_get, { "ids": null });
+account_not_found_test!(contact_get_unknown_account, handle_contact_get, using = &[], { "ids": null });
 account_not_found_test!(contact_changes_unknown_account, handle_contact_changes, { "sinceState": "0" });
 account_not_found_test!(contact_query_unknown_account, handle_contact_query, {});
 account_not_found_test!(emoji_get_unknown_account, handle_emoji_get, { "ids": null });

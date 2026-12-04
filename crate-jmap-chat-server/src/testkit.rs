@@ -993,6 +993,7 @@ mod patch_null {
             &backend,
             &owner(&backend),
             json!({ "accountId": ACCOUNT_ID, "update": { "ct1": { "blocked": null } } }),
+            &[],
         )
         .await
         .expect("ChatContact/set");
@@ -1002,6 +1003,7 @@ mod patch_null {
             &backend,
             &owner(&backend),
             json!({ "accountId": ACCOUNT_ID, "ids": ["ct1"] }),
+            &[],
         )
         .await
         .expect("ChatContact/get");
@@ -2545,6 +2547,7 @@ mod contact_identity {
             backend,
             &owner(backend),
             json!({ "accountId": ACCOUNT_ID, "create": create }),
+            &[],
         )
         .await
         .expect("ChatContact/set");
@@ -2592,6 +2595,7 @@ mod contact_identity {
             &backend,
             &owner(&backend),
             json!({ "accountId": ACCOUNT_ID, "ids": [&id] }),
+            &[],
         )
         .await
         .expect("ChatContact/get");

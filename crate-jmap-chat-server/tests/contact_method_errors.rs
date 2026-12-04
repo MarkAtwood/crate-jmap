@@ -45,7 +45,7 @@ fn with_account(body: Value) -> Value {
 }
 
 async fn set<B: ChatBackend<CallerCtx = ()>>(backend: &B, body: Value) -> Result<Value, JmapError> {
-    handle_contact_set(backend, &(), with_account(body))
+    handle_contact_set(backend, &(), with_account(body), &[])
         .await
         .map(|HandlerOutput { primary, .. }| primary)
 }
@@ -66,7 +66,7 @@ fn assert_error_type(result: Result<Value, JmapError>, expected: &str) {
 /// `accountId` is required on every standard method (§5.1).
 #[tokio::test]
 async fn get_without_account_id_is_invalid_arguments() {
-    let result = handle_contact_get(&account_backend(), &(), json!({}))
+    let result = handle_contact_get(&account_backend(), &(), json!({}), &[])
         .await
         .map(|HandlerOutput { primary, .. }| primary);
     assert_error_type(result, "invalidArguments");
@@ -82,6 +82,7 @@ async fn get_unknown_id_is_reported_not_found() {
         &backend,
         &(),
         with_account(json!({ "ids": [CONTACT_ID, "missing"] })),
+        &[],
     )
     .await
     .expect("ChatContact/get");
@@ -98,6 +99,7 @@ async fn get_with_non_array_ids_is_invalid_arguments() {
         &account_backend(),
         &(),
         with_account(json!({ "ids": "ct1" })),
+        &[],
     )
     .await
     .map(|HandlerOutput { primary, .. }| primary);
@@ -110,7 +112,7 @@ async fn get_with_non_array_ids_is_invalid_arguments() {
 async fn get_backend_failure_is_server_fail_without_backend_text() {
     let backend = InjectableBackend::new();
     backend.inject("ChatContact", "get");
-    let err = handle_contact_get(&backend, &(), with_account(json!({})))
+    let err = handle_contact_get(&backend, &(), with_account(json!({})), &[])
         .await
         .expect_err("injected get failure");
     assert_eq!(err.error_type.to_string(), "serverFail", "{err:?}");

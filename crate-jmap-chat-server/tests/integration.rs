@@ -6497,6 +6497,7 @@ async fn contact_set_create_without_identity_invalid_properties() {
             "accountId": ACCOUNT_ID,
             "create": { "ct0": { "login": "alice@example.com", "blocked": false } }
         }),
+        &[],
     )
     .await
     .expect("handle_contact_set");
@@ -6524,6 +6525,7 @@ async fn contact_set_destroy_forbidden() {
             "accountId": ACCOUNT_ID,
             "destroy": ["some-id"]
         }),
+        &[],
     )
     .await
     .expect("handle_contact_set");
@@ -6564,6 +6566,7 @@ async fn contact_set_update_allowed_fields_apply() {
             "accountId": ACCOUNT_ID,
             "update": { "ct1": { "blocked": true, "displayName": "Alice" } }
         }),
+        &[],
     )
     .await
     .expect("handle_contact_set");
@@ -6579,6 +6582,7 @@ async fn contact_set_update_allowed_fields_apply() {
         &backend,
         &(),
         json!({ "accountId": ACCOUNT_ID, "ids": ["ct1"] }),
+        &[],
     )
     .await
     .expect("handle_contact_get");
@@ -6617,6 +6621,7 @@ async fn contact_set_update_rejects_server_set_fields() {
             "accountId": ACCOUNT_ID,
             "update": { "ct1": { "presence": "online", "lastActiveAt": "2030-01-01T00:00:00Z" } }
         }),
+        &[],
     )
     .await
     .expect("handle_contact_set");
@@ -6640,6 +6645,7 @@ async fn contact_set_update_rejects_server_set_fields() {
         &backend,
         &(),
         json!({ "accountId": ACCOUNT_ID, "ids": ["ct1"] }),
+        &[],
     )
     .await
     .expect("handle_contact_get");
@@ -6683,6 +6689,7 @@ async fn contact_set_update_identity_rejected() {
             "accountId": ACCOUNT_ID,
             "update": { "ct1": { "identity": "did:web:mallory.example", "blocked": true } }
         }),
+        &[],
     )
     .await
     .expect("handle_contact_set");
@@ -6698,6 +6705,7 @@ async fn contact_set_update_identity_rejected() {
         &backend,
         &(),
         json!({ "accountId": ACCOUNT_ID, "ids": ["ct1"] }),
+        &[],
     )
     .await
     .expect("handle_contact_get");
@@ -6734,6 +6742,7 @@ async fn contact_set_update_mixed_patch_with_server_set_field_rejected() {
             "accountId": ACCOUNT_ID,
             "update": { "ct1": { "blocked": true, "presence": "online" } }
         }),
+        &[],
     )
     .await
     .expect("handle_contact_set");
@@ -6748,6 +6757,7 @@ async fn contact_set_update_mixed_patch_with_server_set_field_rejected() {
         &backend,
         &(),
         json!({ "accountId": ACCOUNT_ID, "ids": ["ct1"] }),
+        &[],
     )
     .await
     .expect("handle_contact_get");
@@ -6768,6 +6778,7 @@ async fn contact_get_empty() {
         &backend,
         &(),
         json!({ "accountId": ACCOUNT_ID, "ids": null }),
+        &[],
     )
     .await
     .expect("get");

@@ -134,6 +134,7 @@ async fn stored_contact(backend: &MemoryBackend<()>) -> Value {
         backend,
         &(),
         json!({ "accountId": ACCOUNT_ID, "ids": [CONTACT] }),
+        &[],
     )
     .await
     .expect("ChatContact/get");
@@ -168,6 +169,7 @@ async fn contact_update_with_endpoints_is_invalid_properties() {
                 "uri": "https://meet.example.com/alice",
             }] } },
         }),
+        &[],
     )
     .await
     .expect("ChatContact/set");
@@ -250,6 +252,7 @@ async fn contact_update_with_identical_server_set_values_is_updated() {
                 "displayName": "Alice",
             } },
         }),
+        &[],
     )
     .await
     .expect("ChatContact/set");

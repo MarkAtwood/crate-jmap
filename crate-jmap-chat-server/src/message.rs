@@ -48,6 +48,7 @@ use jmap_server::{BackendSetError, SetError, SetErrorType};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use subtle::ConstantTimeEq;
 
+use crate::helpers::{MESSAGE_TRUST_PROPERTIES, patch_keys_naming, strip_properties, trust_in_use};
 use crate::helpers::{
     PropType, check_metadata_entry, create_metadata, is_metadata_key, mistyped_create_props,
 };
@@ -179,6 +180,16 @@ pub async fn handle_message_get<B: ChatBackend>(
         .get_state::<Message>(caller, &account_id)
         .await
         .map_err(|e| server_fail_from_backend(&e))?;
+
+    // draft-atwood-jmap-chat-00 §The urn:ietf:params:jmap:chat:trust
+    // Capability: without it the server omits `senderDeviceId` and
+    // `senderTrust`.
+    if !trust_in_use(backend, caller, &account_id, using).await? {
+        for msg in list.iter_mut() {
+            msg.sender_device_id = None;
+            msg.sender_trust = None;
+        }
+    }
 
     let list_json = project_messages(&list, properties.as_deref(), &projection)?;
 
@@ -1387,6 +1398,7 @@ pub async fn handle_message_set<B: ChatBackend>(
         created_ids,
         using,
         limits: &limits,
+        trust: trust_in_use(backend, caller, &account_id, using).await?,
     };
     let mut acc = SetAccumulators::default();
     let mut mutated = set_create(&ctx, &mut args, &mut acc).await?;
@@ -1410,6 +1422,23 @@ struct SetCtx<'a, B: ChatBackend> {
     using: &'a [String],
     /// The account's chat limits.
     limits: &'a ChatLimits,
+    /// Whether the request may see and set the trust properties
+    /// ([`trust_in_use`]).
+    trust: bool,
+}
+
+impl<B: ChatBackend> SetCtx<'_, B> {
+    /// `message` as `created` or `updated` reports it: without
+    /// `senderDeviceId` and `senderTrust` unless the request may see them
+    /// (draft-atwood-jmap-chat-00 §The urn:ietf:params:jmap:chat:trust
+    /// Capability).
+    fn reported(&self, message: &Message) -> Result<Value, JmapError> {
+        let mut value = jmap_server::serialize_value(message)?;
+        if !self.trust {
+            strip_properties(&mut value, MESSAGE_TRUST_PROPERTIES);
+        }
+        Ok(value)
+    }
 }
 
 /// What the `Message/set` create loop carries from one entry to the next.
@@ -1480,10 +1509,8 @@ async fn create_one<B: ChatBackend>(
         Ok((server_id, created_obj)) => {
             run.created_ids.insert(Id::from(create_id), server_id);
             run.delivered_chat_ids.push(created_obj.chat_id.clone());
-            acc.created.insert(
-                create_id.to_owned(),
-                jmap_server::serialize_value(&created_obj)?,
-            );
+            acc.created
+                .insert(create_id.to_owned(), ctx.reported(&created_obj)?);
             Ok(true)
         }
         Err(e) => {
@@ -2033,6 +2060,21 @@ async fn update_one<B: ChatBackend>(
             return Ok(false);
         }
     };
+    // draft-atwood-jmap-chat-00 §The urn:ietf:params:jmap:chat:trust
+    // Capability: without it a server "rejects a patch naming one with an
+    // `invalidProperties` SetError".
+    if !ctx.trust
+        && let Value::Object(map) = &patch_val
+    {
+        let named = patch_keys_naming(map, MESSAGE_TRUST_PROPERTIES);
+        if !named.is_empty() {
+            acc.not_updated.insert(
+                id_str,
+                json!({ "type": "invalidProperties", "properties": named }),
+            );
+            return Ok(false);
+        }
+    }
     let checked = match update_patch_error(patch_val, ctx.created_ids, ctx.using) {
         Ok(patch_val) => update_targets(ctx, &id)
             .await
@@ -2706,8 +2748,7 @@ async fn write_update<B: ChatBackend>(
     report_update_events(ctx, &events).await;
     match maybe_updated_obj {
         Some(obj) => {
-            acc.updated
-                .insert(id_str, jmap_server::serialize_value(&obj)?);
+            acc.updated.insert(id_str, ctx.reported(&obj)?);
         }
         None => {
             acc.updated.insert(id_str, Value::Null);

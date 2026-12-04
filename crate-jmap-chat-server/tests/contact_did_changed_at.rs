@@ -27,7 +27,7 @@ fn backend() -> MemoryBackend<()> {
 async fn set(backend: &MemoryBackend<()>, args: Value) -> Value {
     let mut args = args;
     args["accountId"] = json!(ACCOUNT_ID);
-    let HandlerOutput { primary: resp, .. } = handle_contact_set(backend, &(), args)
+    let HandlerOutput { primary: resp, .. } = handle_contact_set(backend, &(), args, &[])
         .await
         .expect("ChatContact/set");
     resp
@@ -38,6 +38,7 @@ async fn get_all(backend: &MemoryBackend<()>) -> Value {
         backend,
         &(),
         json!({ "accountId": ACCOUNT_ID, "ids": null }),
+        &[],
     )
     .await
     .expect("ChatContact/get");

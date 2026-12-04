@@ -110,7 +110,7 @@ over_limit_test!(
 );
 
 over_limit_test!(
-    contact_set_over_limit,
+    using contact_set_over_limit,
     handle_contact_set,
     [("create", create_map_of_size(DEFAULT_CAP + 1))]
 );

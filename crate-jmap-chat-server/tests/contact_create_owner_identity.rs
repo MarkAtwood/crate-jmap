@@ -31,6 +31,7 @@ async fn contact_create_owner_identity_invalid_properties() {
             "accountId": ACCOUNT_ID,
             "create": { "k1": { "identity": "owner@example.com" } }
         }),
+        &[],
     )
     .await
     .expect("ChatContact/set");

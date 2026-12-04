@@ -20,6 +20,9 @@ use jmap_server::{
     ObjectHistoryBackend, history_get, history_query, history_query_changes, history_set,
 };
 
+use crate::helpers::{
+    CONTACT_TRUST_PROPERTIES, MESSAGE_TRUST_PROPERTIES, args_account_id, gate_trust_output,
+};
 use crate::{
     ChatBackend, handle_ban_get, handle_ban_set, handle_chat_ban_get, handle_chat_ban_set,
     handle_chat_get, handle_chat_query, handle_chat_query_changes, handle_chat_set,
@@ -110,10 +113,12 @@ where
 
     // Message
     reg!(d, backend, "Message/get", |b, a, ctx, using| {
-        history_get::<Message, B, _, _>(&*b, &ctx, a, &using, |a| {
+        let account = args_account_id(&a);
+        let out = history_get::<Message, B, _, _>(&*b, &ctx, a, &using, |a| {
             message::handle_message_get(&*b, &ctx, a, &using)
         })
-        .await
+        .await?;
+        gate_trust_output(&*b, &ctx, account, &using, out, MESSAGE_TRUST_PROPERTIES).await
     });
     reg!(d, backend, "Message/query", |b, a, ctx, using| {
         history_query::<Message, B, _, _>(&*b, &ctx, a, &using, |a| {
@@ -132,10 +137,12 @@ where
         backend,
         "Message/set",
         |b, a, ctx, using, created_ids| {
-            history_set::<Message, B, _, _>(&*b, &ctx, a, &using, &NoRestoreHooks, |a| {
+            let account = args_account_id(&a);
+            let out = history_set::<Message, B, _, _>(&*b, &ctx, a, &using, &NoRestoreHooks, |a| {
                 message::handle_message_set(&*b, &ctx, &created_ids, a, &using)
             })
-            .await
+            .await?;
+            gate_trust_output(&*b, &ctx, account, &using, out, MESSAGE_TRUST_PROPERTIES).await
         }
     );
 }
@@ -174,10 +181,12 @@ where
 
     // ChatContact
     reg!(d, backend, "ChatContact/get", |b, a, ctx, using| {
-        history_get::<ChatContact, B, _, _>(&*b, &ctx, a, &using, |a| {
-            handle_contact_get(&*b, &ctx, a)
+        let account = args_account_id(&a);
+        let out = history_get::<ChatContact, B, _, _>(&*b, &ctx, a, &using, |a| {
+            handle_contact_get(&*b, &ctx, a, &using)
         })
-        .await
+        .await?;
+        gate_trust_output(&*b, &ctx, account, &using, out, CONTACT_TRUST_PROPERTIES).await
     });
     reg!(d, backend, "ChatContact/query", |b, a, ctx, using| {
         history_query::<ChatContact, B, _, _>(&*b, &ctx, a, &using, |a| {
@@ -197,10 +206,12 @@ where
         }
     );
     reg!(d, backend, "ChatContact/set", |b, a, ctx, using| {
-        history_set::<ChatContact, B, _, _>(&*b, &ctx, a, &using, &NoRestoreHooks, |a| {
-            handle_contact_set(&*b, &ctx, a)
+        let account = args_account_id(&a);
+        let out = history_set::<ChatContact, B, _, _>(&*b, &ctx, a, &using, &NoRestoreHooks, |a| {
+            handle_contact_set(&*b, &ctx, a, &using)
         })
-        .await
+        .await?;
+        gate_trust_output(&*b, &ctx, account, &using, out, CONTACT_TRUST_PROPERTIES).await
     });
 }
 

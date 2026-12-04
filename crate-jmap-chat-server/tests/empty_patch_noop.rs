@@ -152,7 +152,7 @@ async fn set(backend: &MemoryBackend<()>, kind: Kind, body: Value) -> Value {
     let refs = BTreeMap::new();
     let out = match kind {
         Kind::Space => handle_space_set(backend, &(), &refs, args, &[]).await,
-        Kind::Contact => handle_contact_set(backend, &(), args).await,
+        Kind::Contact => handle_contact_set(backend, &(), args, &[]).await,
         Kind::Ban => handle_ban_set(backend, &(), &refs, args).await,
         Kind::Emoji => handle_emoji_set(backend, &(), &refs, args).await,
         Kind::Position => handle_position_set(backend, &(), &refs, args).await,
@@ -167,7 +167,7 @@ async fn stored(backend: &MemoryBackend<()>, kind: Kind, id: &str) -> Value {
     let args = json!({ "accountId": ACCOUNT_ID, "ids": [id] });
     let out = match kind {
         Kind::Space => handle_space_get(backend, &(), args, &[]).await,
-        Kind::Contact => handle_contact_get(backend, &(), args).await,
+        Kind::Contact => handle_contact_get(backend, &(), args, &[]).await,
         Kind::Ban => handle_ban_get(backend, &(), args).await,
         Kind::Emoji => handle_emoji_get(backend, &(), args).await,
         Kind::Position => handle_position_get(backend, &(), args).await,

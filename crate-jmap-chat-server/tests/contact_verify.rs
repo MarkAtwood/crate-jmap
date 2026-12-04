@@ -23,12 +23,15 @@
 //!
 //! The contacts are seeded with `insert_object_for_test`, since nothing in
 //! the reference backend computes codes or trust: the stored values stand
-//! for what an end-to-end layer reported.
+//! for what an end-to-end layer reported. The backend advertises
+//! `urn:ietf:params:jmap:chat:trust` and every request names it in
+//! `using`; `contact_trust_capability.rs` covers the capability's absence.
 
 mod common;
 
 use common::{ACCOUNT_ID, MemoryBackend};
 use jmap_chat_server::{handle_contact_get, handle_contact_set};
+use jmap_chat_types::{ChatTrustCapability, JMAP_CHAT_TRUST_URI, JMAP_CHAT_URI, OwnIdentity};
 use jmap_server::HandlerOutput;
 use jmap_types::Id;
 use serde_json::{Value, json};
@@ -37,8 +40,14 @@ const CODE: &str = "01234 56789 01234 56789";
 const FP1: &str = "11111 22222 33333";
 const FP2: &str = "44444 55555 66666";
 
+/// A request's `using`, naming the trust capability.
+fn using() -> Vec<String> {
+    vec![JMAP_CHAT_URI.to_owned(), JMAP_CHAT_TRUST_URI.to_owned()]
+}
+
 fn backend_with(contact: Value) -> MemoryBackend<()> {
-    let backend = MemoryBackend::<()>::default();
+    let backend = MemoryBackend::<()>::default()
+        .with_trust_capability(ChatTrustCapability::new(OwnIdentity::default()));
     backend.register_account(&Id::from(ACCOUNT_ID));
     backend.insert_object_for_test("ChatContact", ACCOUNT_ID, "ct1", contact);
     backend
@@ -69,6 +78,7 @@ async fn update(backend: &MemoryBackend<()>, patch: Value) -> Value {
         backend,
         &(),
         json!({ "accountId": ACCOUNT_ID, "update": { "ct1": patch } }),
+        &using(),
     )
     .await
     .expect("ChatContact/set");
@@ -80,6 +90,7 @@ async fn stored(backend: &MemoryBackend<()>) -> Value {
         backend,
         &(),
         json!({ "accountId": ACCOUNT_ID, "ids": ["ct1"] }),
+        &using(),
     )
     .await
     .expect("ChatContact/get");

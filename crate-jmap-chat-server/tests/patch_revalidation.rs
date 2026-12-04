@@ -177,13 +177,14 @@ async fn contact_blocked_wrong_type_rejected_and_get_succeeds() {
         &backend,
         &(),
         json!({ "accountId": ACCOUNT_ID, "update": { "ct1": { "blocked": "yes" } } }),
+        &[],
     )
     .await
     .expect("ChatContact/set");
     assert_rejected_naming(&resp, "ct1", "blocked");
 
     let HandlerOutput { primary: resp, .. } =
-        handle_contact_get(&backend, &(), json!({ "accountId": ACCOUNT_ID }))
+        handle_contact_get(&backend, &(), json!({ "accountId": ACCOUNT_ID }), &[])
             .await
             .expect("ChatContact/get");
     assert_eq!(single(resp)["blocked"], true);

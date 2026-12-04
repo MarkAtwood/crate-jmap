@@ -4,9 +4,9 @@
 //! `verifiedComparisonCode` and `devices`, and the Message properties
 //! `senderDeviceId` and `senderTrust`.
 //!
-//! Oracle: draft-atwood-jmap-chat-00 at jmap-chat-spec 026bcc0, §Trust,
+//! Oracle: draft-atwood-jmap-chat-00 at jmap-chat-spec 5915b10, §Trust,
 //! §ChatContactDevice, §OwnIdentity, §ChatContact, §Message Object Fields
-//! and §Account-Level Capability Object. The draft has no JSON examples
+//! and §The urn:ietf:params:jmap:chat:trust Capability. The draft has no JSON examples
 //! for these, so each fixture below is written by hand from those
 //! definitions, with the members in the order the structs declare them.
 //! Codes and fingerprints are in the display form the draft describes for
@@ -15,8 +15,8 @@
 //! requires the re-encoding to be byte-identical.
 
 use jmap_chat_types::{
-    ChatCapability, ChatContact, ChatContactDevice, ComparisonCodeCovers, Message, OwnIdentity,
-    Trust,
+    ChatCapability, ChatContact, ChatContactDevice, ChatTrustCapability, ComparisonCodeCovers,
+    JMAP_CHAT_TRUST_URI, Message, OwnIdentity, Trust,
 };
 use jmap_types::Id;
 
@@ -82,8 +82,9 @@ fn contact_without_trust_properties() {
     let expected = concat!(
         r#"{"id":"c1","identity":"bob@example.com","login":"bob@example.com","#,
         r#""firstSeenAt":"2026-01-01T00:00:00Z","lastSeenAt":"2026-01-01T00:00:00Z","#,
-        r#""blocked":false,"reachable":false,"verified":false}"#,
+        r#""blocked":false,"verified":false}"#,
     );
+    assert!(c.reachable.is_none());
     assert_eq!(serde_json::to_string(&c).expect("serialize"), expected);
 }
 
@@ -215,22 +216,21 @@ fn message_without_sender_device() {
     assert_eq!(serde_json::to_string(&m).expect("serialize"), fixture);
 }
 
-/// §Account-Level Capability Object: "`ownIdentity` (OwnIdentity,
-/// optional)". It decodes to the typed field, not into `extra`, and its
-/// devices carry `isThisDevice`, exactly one of them `true`.
+/// §The urn:ietf:params:jmap:chat:trust Capability: the account-level
+/// value "is a JSON object with the following field: `ownIdentity`
+/// (OwnIdentity)". It decodes to the typed field, not into `extra`, and
+/// its devices carry `isThisDevice`, exactly one of them `true`.
 #[test]
-fn capability_own_identity_round_trip() {
+fn trust_capability_own_identity_round_trip() {
     let fixture = concat!(
-        r#"{"maxBodyBytes":1024,"maxAttachmentBytes":1024,"#,
-        r#""maxAttachmentsPerMessage":1,"supportsThreads":false,"#,
-        r#""supportedBodyTypes":["text/plain"],"#,
-        r#""ownIdentity":{"comparisonCode":"98765 43210 98765","devices":{"#,
+        r#"{"ownIdentity":{"comparisonCode":"98765 43210 98765","devices":{"#,
         r#""o1":{"fingerprint":"12121 34343","trust":"unverified","verified":false,"isThisDevice":true},"#,
         r#""o2":{"fingerprint":"56565 78787","trust":"unverified","verified":false,"isThisDevice":false}}}}"#,
     );
-    let cap: ChatCapability = serde_json::from_str(fixture).expect("deserialize capability");
+    let cap: ChatTrustCapability =
+        serde_json::from_str(fixture).expect("deserialize trust capability");
     assert!(cap.extra.is_empty());
-    let own: &OwnIdentity = cap.own_identity.as_ref().expect("ownIdentity typed");
+    let own: &OwnIdentity = &cap.own_identity;
     assert_eq!(own.comparison_code.as_deref(), Some("98765 43210 98765"));
     assert_eq!(own.devices.len(), 2);
     assert_eq!(own.devices[&Id::from("o1")].is_this_device, Some(true));
@@ -238,18 +238,33 @@ fn capability_own_identity_round_trip() {
     assert_eq!(serde_json::to_string(&cap).expect("serialize"), fixture);
 }
 
-/// `ownIdentity` is "Absent when the server has no view of the owner's
-/// end-to-end credentials": absent decodes to `None` and stays absent.
+/// `ownIdentity` is not optional in the trust capability: an account value
+/// without it is refused rather than defaulted.
 #[test]
-fn capability_own_identity_absent() {
+fn trust_capability_requires_own_identity() {
+    let err = serde_json::from_str::<ChatTrustCapability>("{}");
+    assert!(err.is_err(), "missing ownIdentity must not decode");
+}
+
+/// The chat capability no longer carries `ownIdentity` (moved to
+/// `urn:ietf:params:jmap:chat:trust`): an old server's member lands in
+/// `extra` and round-trips unchanged.
+#[test]
+fn chat_capability_own_identity_is_extra() {
     let fixture = concat!(
         r#"{"maxBodyBytes":1024,"maxAttachmentBytes":1024,"#,
         r#""maxAttachmentsPerMessage":1,"supportsThreads":false,"#,
-        r#""supportedBodyTypes":["text/plain"]}"#,
+        r#""supportedBodyTypes":["text/plain"],"ownIdentity":{"devices":{}}}"#,
     );
     let cap: ChatCapability = serde_json::from_str(fixture).expect("deserialize capability");
-    assert!(cap.own_identity.is_none());
+    assert!(cap.extra.contains_key("ownIdentity"));
     assert_eq!(serde_json::to_string(&cap).expect("serialize"), fixture);
+}
+
+/// The capability URI is the one the draft registers.
+#[test]
+fn trust_capability_uri() {
+    assert_eq!(JMAP_CHAT_TRUST_URI, "urn:ietf:params:jmap:chat:trust");
 }
 
 /// Extras-preservation policy: an unknown member of a device and of an

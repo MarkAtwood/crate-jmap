@@ -8,8 +8,9 @@
 //! current value" is `invalidProperties`, with "a property called
 //! `properties` with the list of invalid properties".
 //!
-//! A newly created ChatContact is not reachable, so each update sends
-//! `true`, which differs from the stored value and so is outside the
+//! A newly created ChatContact does not report `reachable` (optional since
+//! jmap-chat-spec 643e8c0), so each update sends `true`, which differs
+//! from the stored value and so is outside the
 //! RFC 8620 §5.3 identical-value allowance.
 
 mod common;
@@ -29,7 +30,7 @@ fn backend() -> MemoryBackend<()> {
 async fn set(backend: &MemoryBackend<()>, args: Value) -> Value {
     let mut args = args;
     args["accountId"] = json!(ACCOUNT_ID);
-    let HandlerOutput { primary: resp, .. } = handle_contact_set(backend, &(), args)
+    let HandlerOutput { primary: resp, .. } = handle_contact_set(backend, &(), args, &[])
         .await
         .expect("ChatContact/set");
     resp
@@ -40,6 +41,7 @@ async fn get_all(backend: &MemoryBackend<()>) -> Value {
         backend,
         &(),
         json!({ "accountId": ACCOUNT_ID, "ids": null }),
+        &[],
     )
     .await
     .expect("ChatContact/get");
@@ -77,7 +79,8 @@ async fn create_with_reachable_rejected() {
 }
 
 /// An update carrying only `reachable` is refused with `invalidProperties`
-/// naming it, and the stored value stays `false`.
+/// naming it, and the property stays absent (unreported, which the draft
+/// distinguishes from `false` since jmap-chat-spec 643e8c0).
 #[tokio::test]
 async fn update_of_reachable_alone_rejected() {
     let backend = backend();
@@ -94,7 +97,7 @@ async fn update_of_reachable_alone_rejected() {
         json!({ "type": "invalidProperties", "properties": ["reachable"] }),
         "{resp}"
     );
-    assert_eq!(get_all(&backend).await[0]["reachable"], json!(false));
+    assert!(get_all(&backend).await[0].get("reachable").is_none());
 }
 
 /// An update carrying `reachable` beside the client-settable `displayName`
@@ -116,7 +119,7 @@ async fn update_of_reachable_with_display_name_changes_nothing() {
         "{resp}"
     );
     let list = get_all(&backend).await;
-    assert_eq!(list[0]["reachable"], json!(false), "{list}");
+    assert!(list[0].get("reachable").is_none(), "{list}");
     assert!(list[0].get("displayName").is_none(), "{list}");
 }
 

@@ -26,6 +26,7 @@ available from the crate root (e.g. `jmap_chat_types::Chat`).
 | `presence` | `Presence`, `PresenceStatus` |
 | `emoji` | `CustomEmoji` |
 | `clearable` | `Clearable<T>` — null-vs-absent JSON patch helper |
+| `capability` | `ChatCapability`; `ChatTrustCapability` and `OwnIdentity` for `urn:ietf:params:jmap:chat:trust`, the capability the identity and trust properties belong to |
 
 ### Push and ephemeral transports
 

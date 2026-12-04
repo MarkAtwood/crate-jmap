@@ -330,8 +330,8 @@ where
     });
 
     // ChatContact
-    reg!(d, "ChatContact/get", backend, |b, _ci, a, ctx| {
-        handle_contact_get(&*b, &ctx, a).await
+    reg!(d, "ChatContact/get", backend, |b, _ci, a, ctx, using| {
+        handle_contact_get(&*b, &ctx, a, &using).await
     });
     reg!(d, "ChatContact/changes", backend, |b, _ci, a, ctx| {
         handle_contact_changes(&*b, &ctx, a).await
@@ -342,8 +342,8 @@ where
     reg!(d, "ChatContact/queryChanges", backend, |b, _ci, a, ctx| {
         handle_contact_query_changes(&*b, &ctx, a).await
     });
-    reg!(d, "ChatContact/set", backend, |b, _ci, a, ctx| {
-        handle_contact_set(&*b, &ctx, a).await
+    reg!(d, "ChatContact/set", backend, |b, _ci, a, ctx, using| {
+        handle_contact_set(&*b, &ctx, a, &using).await
     });
 
     // ReadPosition

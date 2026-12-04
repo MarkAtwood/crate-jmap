@@ -236,6 +236,9 @@ struct Inner {
     /// The `urn:ietf:params:jmap:search` capability of every account, set
     /// by [`MemoryBackend::with_search_capability`].
     search: Option<jmap_search::SearchCapability>,
+    /// The `urn:ietf:params:jmap:chat:trust` capability of every account,
+    /// set by [`MemoryBackend::with_trust_capability`].
+    trust: Option<jmap_chat_types::ChatTrustCapability>,
     /// Object history, once `MemoryBackend::with_object_history` turns it
     /// on.
     history: Option<jmap_object_history_server::HistoryStore>,
@@ -542,6 +545,22 @@ impl<C: MemoryCaller> MemoryBackend<C> {
     #[must_use]
     pub fn with_search_capability(self, capability: jmap_search::SearchCapability) -> Self {
         self.inner.lock_unscoped().search = Some(capability);
+        self
+    }
+
+    /// Advertise end-to-end identity and trust
+    /// (`urn:ietf:params:jmap:chat:trust`, draft-atwood-jmap-chat-00 §The
+    /// urn:ietf:params:jmap:chat:trust Capability) with `capability` for
+    /// every account: [`ChatSettings::trust_capability`] returns it.
+    ///
+    /// Without it the handlers omit the identity and trust properties of
+    /// `ChatContact` and `Message` and refuse the `ChatContact/set` patches
+    /// that set them; with it they do so only for a request whose `using`
+    /// lacks the capability. Advertising the capability in the Session is
+    /// the server's job.
+    #[must_use]
+    pub fn with_trust_capability(self, capability: jmap_chat_types::ChatTrustCapability) -> Self {
+        self.inner.lock_unscoped().trust = Some(capability);
         self
     }
 
@@ -1529,13 +1548,15 @@ impl<C: MemoryCaller> ChatStore for MemoryBackend<C> {
         let mut inner = self.inner.lock().await;
         inner.require_account_for_target(account_id.as_ref())?;
         // `ChatContact` verification contract on `update_object`: the
-        // echo checks run under this lock, against the stored record.
+        // echo checks run under this lock, against the stored record, and
+        // only for a verification; any other write is stored as given.
         let mut patch = patch;
         let verification = if O::TYPE_NAME == "ChatContact"
             && let Some(stored) = inner
                 .objects_ref(O::TYPE_NAME, account_id.as_ref())
                 .and_then(|m| m.get(id))
             && let Ok(serde_json::Value::Object(mut map)) = serde_json::to_value(&patch)
+            && is_contact_verification(&map)
         {
             let v = check_contact_verification(stored, &mut map)?;
             patch = serde_json::from_value(serde_json::Value::Object(map))
@@ -2452,6 +2473,17 @@ impl<C: MemoryCaller> ChatSettings for MemoryBackend<C> {
     ) -> Result<Option<jmap_search::SearchCapability>, Self::Error> {
         Ok(self.inner.lock().await.search.clone())
     }
+
+    /// Reference implementation of [`ChatSettings::trust_capability`]: the
+    /// capability set by [`MemoryBackend::with_trust_capability`], for every
+    /// account.
+    async fn trust_capability(
+        &self,
+        _caller: &C,
+        _account_id: &Id,
+    ) -> Result<Option<jmap_chat_types::ChatTrustCapability>, Self::Error> {
+        Ok(self.inner.lock().await.trust.clone())
+    }
 }
 
 impl<C: MemoryCaller> ChatResolvers for MemoryBackend<C> {
@@ -2727,12 +2759,51 @@ struct ContactVerification {
     devices: Vec<(String, bool)>,
 }
 
+/// Whether a `ChatContact` patch is a verification, which
+/// [`check_contact_verification`] checks and [`apply_contact_verification`]
+/// follows with recomputed trust: it names `verified`, a device's
+/// `verified` or one of their echoes, and no server-set trust property
+/// (`comparisonCode`, `comparisonCodeCovers`, `trust`, `devices` whole, or
+/// a device property other than `verified` and `verifiedFingerprint`).
+///
+/// A patch that names a server-set trust property is the backend's own
+/// write of what its end-to-end layer computed, `verified` included where
+/// a scheme-defined method completed (draft-atwood-jmap-chat-00
+/// §Verification Methods), and is stored as given: `ChatContact/set` never
+/// passes one, since it drops those properties from an owner's patch. So
+/// is any patch that names no verification property, such as a change of
+/// `displayName` or `blocked`.
+fn is_contact_verification(patch: &serde_json::Map<String, serde_json::Value>) -> bool {
+    let mut verifies = false;
+    for key in patch.keys() {
+        match key.as_str() {
+            "verified" | "verifiedComparisonCode" => verifies = true,
+            "comparisonCode" | "comparisonCodeCovers" | "trust" | "devices" => return false,
+            k => {
+                if let Some(rest) = k.strip_prefix("devices/") {
+                    match rest.split_once('/') {
+                        Some((_, "verified" | "verifiedFingerprint")) => verifies = true,
+                        _ => return false,
+                    }
+                }
+            }
+        }
+    }
+    verifies
+}
+
 /// draft-atwood-jmap-chat-00 §Verifying a Contact against the stored
 /// `ChatContact`: refuse a verification the stored record does not
 /// support, as the `ChatContact` contract on `ChatStore::update_object`
 /// lists, and remove the write-only echoes from `patch` so that they are
 /// never stored. The handler has already refused the shapes it can judge
 /// alone.
+///
+/// A `verified: true` without its echo, for the contact or a device, never
+/// comes from `ChatContact/set`, which refuses it: it is the server
+/// recording a scheme-defined verification method that completed
+/// (§Verification Methods), which compared no static value, so only the
+/// device's presence is checked.
 fn check_contact_verification(
     stored: &serde_json::Value,
     patch: &mut serde_json::Map<String, serde_json::Value>,
@@ -2742,7 +2813,7 @@ fn check_contact_verification(
     let echo = patch
         .remove("verifiedComparisonCode")
         .and_then(|v| v.as_str().map(str::to_owned));
-    if contact == Some(true) {
+    if contact == Some(true) && echo.is_some() {
         let code = stored.get("comparisonCode").and_then(|v| v.as_str());
         let covers = stored.get("comparisonCodeCovers").and_then(|v| v.as_str());
         if code.is_none() {
@@ -2771,10 +2842,10 @@ fn check_contact_verification(
         match prop {
             "verified" => {
                 let value = patch[key].as_bool().unwrap_or(false);
-                if value {
+                let echo_key = format!("devices/{device_id}/verifiedFingerprint");
+                let echo = patch.get(&echo_key).and_then(|v| v.as_str());
+                if value && echo.is_some() {
                     let fingerprint = device.get("fingerprint").and_then(|v| v.as_str());
-                    let echo_key = format!("devices/{device_id}/verifiedFingerprint");
-                    let echo = patch.get(&echo_key).and_then(|v| v.as_str());
                     if fingerprint.is_none() {
                         refused.insert(key.clone());
                     } else if echo != fingerprint {

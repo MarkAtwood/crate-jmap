@@ -551,6 +551,16 @@ impl<T: DelegateChatSettings> ChatSettings for T {
     > + Send {
         self.chat_settings().search_capability(_caller, _account_id)
     }
+
+    fn trust_capability(
+        &self,
+        _caller: &Self::CallerCtx,
+        _account_id: &jmap_types::Id,
+    ) -> impl std::future::Future<
+        Output = Result<Option<jmap_chat_types::ChatTrustCapability>, Self::Error>,
+    > + Send {
+        self.chat_settings().trust_capability(_caller, _account_id)
+    }
 }
 
 /// Forward every [`ChatResolvers`] method to [`chat_resolvers`](Self::chat_resolvers)'s target.

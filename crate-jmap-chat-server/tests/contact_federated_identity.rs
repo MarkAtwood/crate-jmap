@@ -32,6 +32,7 @@ async fn contact_set(backend: &MemoryBackend<()>, create: Value) -> Value {
         backend,
         &(),
         json!({ "accountId": ACCOUNT_ID, "create": create }),
+        &[],
     )
     .await
     .expect("ChatContact/set");
@@ -76,6 +77,7 @@ async fn direct_chat_with_a_federated_user_by_identity() {
         &backend,
         &(),
         json!({ "accountId": ACCOUNT_ID, "ids": [id] }),
+        &[],
     )
     .await
     .expect("ChatContact/get");

@@ -30,6 +30,7 @@ async fn create(backend: &MemoryBackend<()>, obj: Value) -> Value {
         backend,
         &(),
         json!({ "accountId": ACCOUNT_ID, "create": { "k1": obj } }),
+        &[],
     )
     .await
     .expect("ChatContact/set");
@@ -41,6 +42,7 @@ async fn get_all(backend: &MemoryBackend<()>) -> Value {
         backend,
         &(),
         json!({ "accountId": ACCOUNT_ID, "ids": null }),
+        &[],
     )
     .await
     .expect("ChatContact/get");

@@ -7,8 +7,8 @@
 //! optional): A DID URI ({{DID-CORE}}) bound to this ChatContact". The
 //! draft has no ChatContact JSON example, so the JSON below is written by
 //! hand from that definition and the draft-atwood-jmap-chat-00 §ChatContact
-//! properties, including the server-set `reachable` (Boolean, not
-//! optional) that jmap-chat-spec 97bf3ed added and the owner-set
+//! properties, including the server-set `reachable` (Boolean, optional
+//! since jmap-chat-spec 643e8c0) that jmap-chat-spec 97bf3ed added and the owner-set
 //! `verified` (Boolean, default `false`) that jmap-chat-spec 026bcc0
 //! added. `did:example:123456789abcdefghi` is the DID Core §3.1
 //! example DID; DID Core §3.1 ABNF: `did = "did:" method-name ":"

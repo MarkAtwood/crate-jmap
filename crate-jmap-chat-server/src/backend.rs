@@ -910,6 +910,20 @@ pub trait ChatStore: ChatEvents {
     /// recomputes `trust` and each device's `trust` after a verification
     /// and returns the updated record as `Some`, so that `updated` carries
     /// those server-set changes (RFC 8620 §5.3).
+    ///
+    /// These checks and the recomputation are for the owner's verification
+    /// patches only. The handler never passes a `ChatContact` patch that
+    /// names a server-set trust property (`comparisonCode`,
+    /// `comparisonCodeCovers`, `trust`, or a device property other than
+    /// `verified` and `verifiedFingerprint`), nor a `verified: true`
+    /// without its echo, so a backend may treat such a patch as its own
+    /// write of what its end-to-end layer computed: `verified` set because
+    /// a verification method a scheme defines completed (§Verification
+    /// Methods: "the server records the result as if the owner had
+    /// confirmed the corresponding static value"), and the trust values
+    /// that follow. Nothing in the draft polices a server's own writes of
+    /// its server-set properties; `MemoryBackend` stores them as given, and
+    /// recomputes nothing for a patch that is not a verification.
     fn update_object<O: SetObject + Send + Sync>(
         &self,
         caller: &Self::CallerCtx,
@@ -2979,6 +2993,38 @@ pub trait ChatSettings: JmapBackend {
         _account_id: &jmap_types::Id,
     ) -> impl std::future::Future<
         Output = Result<Option<jmap_search::SearchCapability>, Self::Error>,
+    > + Send {
+        async { Ok(None) }
+    }
+
+    /// The account-level `urn:ietf:params:jmap:chat:trust` capability
+    /// object (draft-atwood-jmap-chat-00 §The urn:ietf:params:jmap:chat:trust
+    /// Capability) the consumer advertises for `account_id`, or `None` when
+    /// it does not advertise the capability there.
+    ///
+    /// A server advertises it only on an account of whose conversations it
+    /// has an end-to-end view. The identity and trust properties
+    /// (`ChatContact` `comparisonCode`, `comparisonCodeCovers`, `trust`,
+    /// `verified` and `devices`; `Message` `senderDeviceId` and
+    /// `senderTrust`) and the `ChatContact/set` patches that set them belong
+    /// to it: "A server returns them, and accepts those patches, only for an
+    /// account that has the capability and in a request whose `using` names
+    /// it. Otherwise it omits them, and rejects a patch naming one with an
+    /// `invalidProperties` `SetError`." The handlers call this only for a
+    /// request whose `using` names the capability, and then return and
+    /// accept those properties only when it is `Some`. Advertising it in the
+    /// Session, with the same value, is the consumer's job.
+    ///
+    /// # Default implementation
+    ///
+    /// Returns `Ok(None)`: no end-to-end view, so the trust properties are
+    /// never returned and their patches are refused.
+    fn trust_capability(
+        &self,
+        _caller: &Self::CallerCtx,
+        _account_id: &jmap_types::Id,
+    ) -> impl std::future::Future<
+        Output = Result<Option<jmap_chat_types::ChatTrustCapability>, Self::Error>,
     > + Send {
         async { Ok(None) }
     }

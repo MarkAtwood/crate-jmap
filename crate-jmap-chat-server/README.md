@@ -510,7 +510,18 @@ or a backend that wraps it, uses:
   storing the echo, accepting a changed identity and recomputing `trust`
   are the backend's `update_object`, under the lock of the write (draft
   §Verifying a Contact). The reference `MemoryBackend` has no end-to-end
-  layer and works from the trust values stored with the contact.
+  layer and works from the trust values stored with the contact. It
+  checks and recomputes only for an owner's verification patch; any other
+  write, including the backend's own write of `trust`, `devices` or a
+  `verified` that a scheme-defined method set, is stored as given.
+- **Trust properties need their capability.** Unless
+  `ChatSettings::trust_capability` is `Some` for the account and the
+  request's `using` names `urn:ietf:params:jmap:chat:trust`, the
+  ChatContact and Message trust properties are omitted from every
+  response and a patch naming one is `invalidProperties`. The default is
+  `None`, so a backend that fills those properties must override it (or
+  call `MemoryBackend::with_trust_capability`) and advertise the same
+  value in its Session.
 - **Draft spec only.** `draft-atwood-jmap-chat` has not been submitted to the IETF; wire format and method semantics may change.
 
 ## Crate family

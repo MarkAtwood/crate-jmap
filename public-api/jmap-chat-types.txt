@@ -1157,7 +1157,6 @@ pub jmap_chat_types::ChatCapability::extra: serde_json::map::Map<alloc::string::
 pub jmap_chat_types::ChatCapability::max_attachment_bytes: u64
 pub jmap_chat_types::ChatCapability::max_attachments_per_message: u64
 pub jmap_chat_types::ChatCapability::max_body_bytes: u64
-pub jmap_chat_types::ChatCapability::own_identity: core::option::Option<jmap_chat_types::OwnIdentity>
 pub jmap_chat_types::ChatCapability::role: core::option::Option<jmap_chat_types::ChatCapabilityRole>
 pub jmap_chat_types::ChatCapability::supported_body_types: alloc::vec::Vec<jmap_chat_types::BodyType>
 pub jmap_chat_types::ChatCapability::supports_threads: bool
@@ -1189,7 +1188,7 @@ pub jmap_chat_types::ChatContact::last_active_at: core::option::Option<jmap_type
 pub jmap_chat_types::ChatContact::last_seen_at: jmap_types::id::UTCDate
 pub jmap_chat_types::ChatContact::login: alloc::string::String
 pub jmap_chat_types::ChatContact::presence: core::option::Option<jmap_chat_types::Presence>
-pub jmap_chat_types::ChatContact::reachable: bool
+pub jmap_chat_types::ChatContact::reachable: core::option::Option<bool>
 pub jmap_chat_types::ChatContact::status_emoji: core::option::Option<alloc::string::String>
 pub jmap_chat_types::ChatContact::status_text: core::option::Option<alloc::string::String>
 pub jmap_chat_types::ChatContact::trust: core::option::Option<jmap_chat_types::Trust>
@@ -1469,6 +1468,24 @@ impl serde_core::ser::Serialize for jmap_chat_types::ChatTasksCapability
 pub fn jmap_chat_types::ChatTasksCapability::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
 impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::ChatTasksCapability
 pub fn jmap_chat_types::ChatTasksCapability::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+#[non_exhaustive] pub struct jmap_chat_types::ChatTrustCapability
+pub jmap_chat_types::ChatTrustCapability::extra: serde_json::map::Map<alloc::string::String, serde_json::value::Value>
+pub jmap_chat_types::ChatTrustCapability::own_identity: jmap_chat_types::OwnIdentity
+impl jmap_chat_types::ChatTrustCapability
+pub fn jmap_chat_types::ChatTrustCapability::new(jmap_chat_types::OwnIdentity) -> Self
+impl core::clone::Clone for jmap_chat_types::ChatTrustCapability
+pub fn jmap_chat_types::ChatTrustCapability::clone(&self) -> jmap_chat_types::ChatTrustCapability
+impl core::cmp::PartialEq for jmap_chat_types::ChatTrustCapability
+pub fn jmap_chat_types::ChatTrustCapability::eq(&self, &jmap_chat_types::ChatTrustCapability) -> bool
+impl core::default::Default for jmap_chat_types::ChatTrustCapability
+pub fn jmap_chat_types::ChatTrustCapability::default() -> jmap_chat_types::ChatTrustCapability
+impl core::fmt::Debug for jmap_chat_types::ChatTrustCapability
+pub fn jmap_chat_types::ChatTrustCapability::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for jmap_chat_types::ChatTrustCapability
+impl serde_core::ser::Serialize for jmap_chat_types::ChatTrustCapability
+pub fn jmap_chat_types::ChatTrustCapability::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::ChatTrustCapability
+pub fn jmap_chat_types::ChatTrustCapability::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
 #[non_exhaustive] pub struct jmap_chat_types::ChatTypingEvent
 pub jmap_chat_types::ChatTypingEvent::account_id: jmap_types::id::Id
 pub jmap_chat_types::ChatTypingEvent::chat_id: jmap_types::id::Id
@@ -2175,6 +2192,7 @@ pub const jmap_chat_types::JMAP_CHAT_DID_URI: &str
 pub const jmap_chat_types::JMAP_CHAT_FILENODE_URI: &str
 pub const jmap_chat_types::JMAP_CHAT_PUSH_URI: &str
 pub const jmap_chat_types::JMAP_CHAT_TASKS_URI: &str
+pub const jmap_chat_types::JMAP_CHAT_TRUST_URI: &str
 pub const jmap_chat_types::JMAP_CHAT_URI: &str
 pub const jmap_chat_types::JMAP_CHAT_WEBSOCKET_URI: &str
 pub const jmap_chat_types::JMAP_URI_TASK_TYPE: &str

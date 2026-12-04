@@ -846,7 +846,7 @@ mod tests {
             display_name: Some("U".into()),
             presence: Some(de(json!("online"))),
             last_active_at: Some(date()),
-            reachable: true,
+            reachable: Some(true),
             status_text: Some("t".into()),
             status_emoji: Some("e".into()),
             endpoints: Some(vec![]),

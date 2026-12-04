@@ -8,8 +8,10 @@
 //!   - draft-atwood-jmap-chat-tasks-00 (`ChatTasksCapability` fields)
 //!   - draft-atwood-jmap-chat-federation-00 §Account-Level Capability
 //!     (`ChatCapability::role`)
+//!   - draft-atwood-jmap-chat-00 §The urn:ietf:params:jmap:chat:trust
+//!     Capability (`ChatTrustCapability`)
 //!
-//! The Chat extension defines three account-level capability objects plus
+//! The Chat extension defines account-level capability objects plus
 //! two marker capabilities: `urn:ietf:params:jmap:chat:websocket`
 //! (`draft-atwood-jmap-chat-wss-00`) and `urn:ietf:params:jmap:chat:did`
 //! (`draft-atwood-jmap-chat-did-00`). A marker's value is an empty object,
@@ -62,6 +64,20 @@ pub const JMAP_CHAT_WEBSOCKET_URI: &str = "urn:ietf:params:jmap:chat:websocket";
 /// `supportedMethods` of `urn:ietf:params:jmap:did`, not here. Use
 /// [`may_advertise_chat_did`] to decide whether to advertise it.
 pub const JMAP_CHAT_DID_URI: &str = "urn:ietf:params:jmap:chat:did";
+
+/// Capability URI for end-to-end identity and trust
+/// (draft-atwood-jmap-chat-00 §The urn:ietf:params:jmap:chat:trust
+/// Capability).
+///
+/// A server advertises it only on an account of whose conversations it
+/// has an end-to-end view, and it is meaningful only on an account that
+/// also has [`JMAP_CHAT_URI`]. Its session-level value is the empty
+/// object `{}`; its account-level value is [`ChatTrustCapability`]. The
+/// trust properties of `ChatContact` and `Message`, and the
+/// `ChatContact/set` patches that set them, belong to it: a server
+/// returns and accepts them only for an account that has the capability,
+/// in a request whose `using` names it.
+pub const JMAP_CHAT_TRUST_URI: &str = "urn:ietf:params:jmap:chat:trust";
 
 /// The DID method names a server advertising [`JMAP_CHAT_DID_URI`] must
 /// be able to resolve (draft-atwood-jmap-chat-did-00 §Mandatory DID
@@ -201,16 +217,6 @@ pub struct ChatCapability {
     /// it again after the owner destroys it, and then updates this id.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub system_chat_id: Option<Id>,
-    /// What the owner's contacts compare to verify the owner
-    /// (draft-atwood-jmap-chat-00 §Account-Level Capability Object and
-    /// §`OwnIdentity`).
-    ///
-    /// Server-set and read-only. `None` when the server has no view of the
-    /// owner's end-to-end credentials, for example a relay. It changes
-    /// when the owner's identity or devices change, and the Session's
-    /// `state` changes with it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub own_identity: Option<OwnIdentity>,
     /// Whether this is an owner or a federation peer account
     /// (draft-atwood-jmap-chat-federation-00 §Account-Level Capability).
     ///
@@ -240,9 +246,53 @@ pub struct ChatCapability {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
+/// Account-level capability object for `"urn:ietf:params:jmap:chat:trust"`
+/// (draft-atwood-jmap-chat-00 §The urn:ietf:params:jmap:chat:trust
+/// Capability).
+///
+/// Found at
+/// `accounts[id].accountCapabilities["urn:ietf:params:jmap:chat:trust"]`,
+/// only on an account of whose conversations the server has an end-to-end
+/// view. The session-level value is an empty object and is not modelled.
+/// Server-set and read-only.
+///
+/// # Strictness
+///
+/// No struct-level `#[serde(default)]`: the draft lists `ownIdentity`
+/// without marking it optional, so a server that omits it is surfaced as a
+/// deserialize error.
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatTrustCapability {
+    /// The `ownIdentity` field: what the owner's contacts compare to verify
+    /// the owner.
+    ///
+    /// It changes when the owner's identity or devices change, and the
+    /// Session's `state` changes with it (RFC 8620 §2), which is how a
+    /// client learns it.
+    pub own_identity: OwnIdentity,
+    /// Catch-all for vendor / site / private extension fields not covered
+    /// by the typed fields above. Preserves unknown fields across
+    /// deserialize/serialize round-trip per workspace extras-preservation
+    /// policy (see workspace AGENTS.md).
+    #[serde(flatten, default, skip_serializing_if = "serde_json::Map::is_empty")]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+impl ChatTrustCapability {
+    /// Construct a [`ChatTrustCapability`] from its required field.
+    pub fn new(own_identity: OwnIdentity) -> Self {
+        Self {
+            own_identity,
+            extra: serde_json::Map::new(),
+        }
+    }
+}
+
 /// What the owner's contacts compare to verify the owner
 /// (draft-atwood-jmap-chat-00 §`OwnIdentity`), carried as
-/// [`ChatCapability::own_identity`].
+/// [`ChatTrustCapability::own_identity`].
 ///
 /// The owner's side of the codes that `ChatContact.comparisonCode` and
 /// each [`ChatContactDevice`] `fingerprint` give for a contact. Read-only:
@@ -263,8 +313,9 @@ pub struct OwnIdentity {
     pub comparison_code: Option<String>,
     /// The `devices` property (draft-atwood-jmap-chat-00 §`OwnIdentity`).
     ///
-    /// The owner's own devices that are now members of any of the owner's
-    /// Chats, shaped as `ChatContact.devices`. Each carries
+    /// The owner's own devices: the keys the end-to-end layer associates
+    /// with the owner (§Devices), shaped as `ChatContact.devices`. Each
+    /// carries
     /// [`ChatContactDevice::is_this_device`], and exactly one has it `true`
     /// when the device the client is talking to is among them; `verified`
     /// is `false` and nothing here sets it. Absent on the wire reads as

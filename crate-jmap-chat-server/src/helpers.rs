@@ -583,3 +583,131 @@ pub(crate) fn count_add_ops(ops: &[crate::SpacePatchOp]) -> (u32, u32, u32, u32)
     }
     (add_roles, add_members, add_channels, add_categories)
 }
+
+/// The `ChatContact` properties of `urn:ietf:params:jmap:chat:trust`
+/// (draft-atwood-jmap-chat-00 §`ChatContact` Properties), with the
+/// write-only `verifiedComparisonCode`.
+pub(crate) const CONTACT_TRUST_PROPERTIES: &[&str] = &[
+    "comparisonCode",
+    "comparisonCodeCovers",
+    "trust",
+    "verified",
+    "verifiedComparisonCode",
+    "devices",
+];
+
+/// The `Message` properties of `urn:ietf:params:jmap:chat:trust`
+/// (draft-atwood-jmap-chat-00 §Message Properties).
+pub(crate) const MESSAGE_TRUST_PROPERTIES: &[&str] = &["senderDeviceId", "senderTrust"];
+
+/// Whether a request may see and set the trust properties of `account_id`
+/// (draft-atwood-jmap-chat-00 §The urn:ietf:params:jmap:chat:trust
+/// Capability): "A server returns them, and accepts those patches, only
+/// for an account that has the capability and in a request whose `using`
+/// names it." The backend is asked only when `using` names it.
+///
+/// # Errors
+///
+/// `serverFail` when [`ChatSettings::trust_capability`](crate::ChatSettings::trust_capability) fails.
+pub(crate) async fn trust_in_use<B: ChatBackend>(
+    backend: &B,
+    caller: &B::CallerCtx,
+    account_id: &Id,
+    using: &[String],
+) -> Result<bool, JmapError> {
+    if !using
+        .iter()
+        .any(|u| u == jmap_chat_types::JMAP_CHAT_TRUST_URI)
+    {
+        return Ok(false);
+    }
+    Ok(backend
+        .trust_capability(caller, account_id)
+        .await
+        .map_err(|e| server_fail_from_backend(&e))?
+        .is_some())
+}
+
+/// Remove `properties` from `object`, a serialized record; anything else
+/// is left alone.
+pub(crate) fn strip_properties(object: &mut Value, properties: &[&str]) {
+    if let Value::Object(map) = object {
+        for p in properties {
+            map.remove(*p);
+        }
+    }
+}
+
+/// The keys of `patch` that name one of `properties`, or a path inside
+/// one, sorted: the trust patches a request without the capability may
+/// not send ("rejects a patch naming one with an `invalidProperties`
+/// `SetError`").
+pub(crate) fn patch_keys_naming(patch: &Map<String, Value>, properties: &[&str]) -> Vec<String> {
+    let mut keys: Vec<String> = patch
+        .keys()
+        .filter(|k| {
+            let root = k.split('/').next().unwrap_or(k);
+            properties.contains(&root)
+        })
+        .cloned()
+        .collect();
+    keys.sort();
+    keys
+}
+
+/// [`strip_properties`] over each item of the `list` of a `/get` response
+/// in `output`, for the trust properties of a request that may not see
+/// them. The object-history `/get` serializes stored versions itself, so
+/// its output is projected here rather than in the plain handler.
+pub(crate) fn strip_listed(output: &mut HandlerOutput, properties: &[&str]) {
+    if let Some(Value::Array(list)) = output.primary.get_mut("list") {
+        for item in list {
+            strip_properties(item, properties);
+        }
+    }
+}
+
+/// [`strip_properties`] over each record a `/set` response in `output`
+/// reports (`created`, `updated` and the object-history `restored`), for
+/// the trust properties of a request that may not see them.
+pub(crate) fn strip_reported(output: &mut HandlerOutput, properties: &[&str]) {
+    for key in ["created", "updated", "restored"] {
+        if let Some(Value::Object(map)) = output.primary.get_mut(key) {
+            for item in map.values_mut() {
+                strip_properties(item, properties);
+            }
+        }
+    }
+}
+
+/// Apply the trust gate of [`trust_in_use`] to `output`, the response of
+/// an object-history wrapper around a plain handler that already applies
+/// it: the wrapper's own history and restore paths serialize stored
+/// records without it. `args` is the request, for its `accountId`.
+///
+/// # Errors
+///
+/// `serverFail` when [`ChatSettings::trust_capability`](crate::ChatSettings::trust_capability) fails.
+pub(crate) async fn gate_trust_output<B: ChatBackend>(
+    backend: &B,
+    caller: &B::CallerCtx,
+    account_id: Option<Id>,
+    using: &[String],
+    mut output: HandlerOutput,
+    properties: &[&str],
+) -> Result<HandlerOutput, JmapError> {
+    let trust = match account_id {
+        Some(account_id) => trust_in_use(backend, caller, &account_id, using).await?,
+        None => false,
+    };
+    if !trust {
+        strip_listed(&mut output, properties);
+        strip_reported(&mut output, properties);
+    }
+    Ok(output)
+}
+
+/// The `accountId` of a method call's `args`, when it is a string.
+pub(crate) fn args_account_id(args: &Value) -> Option<Id> {
+    args.get("accountId").and_then(Value::as_str).map(Id::from)
+}

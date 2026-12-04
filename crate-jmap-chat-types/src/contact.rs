@@ -72,8 +72,9 @@ impl_string_enum!(ComparisonCodeCovers, "a comparison code coverage string",
 );
 
 /// One device as the server knows it (draft-atwood-jmap-chat-00
-/// §`ChatContactDevice`): one signature key that the end-to-end layer has
-/// authenticated as a user's.
+/// §`ChatContactDevice`, §Devices): one signature key that the end-to-end
+/// layer has authenticated as a user's. A device is a key, not a piece of
+/// hardware; which keys a user has is the end-to-end scheme's to say.
 ///
 /// Keyed by a server-assigned Id in [`ChatContact::devices`] and in
 /// [`OwnIdentity::devices`](crate::OwnIdentity::devices).
@@ -96,10 +97,12 @@ pub struct ChatContactDevice {
     /// The `verified` property (draft-atwood-jmap-chat-00
     /// §`ChatContactDevice`).
     ///
-    /// `true` when the owner has verified this device by its fingerprint.
-    /// Set by the owner as the `ChatContact/set` patch
-    /// `devices/<id>/verified`, together with
-    /// [`verified_fingerprint`](Self::verified_fingerprint). A device
+    /// `true` when the owner has verified this device by its fingerprint,
+    /// or by another method that verified this device alone
+    /// (§Verification Methods). Set by the owner as the `ChatContact/set`
+    /// patch `devices/<id>/verified`, together with
+    /// [`verified_fingerprint`](Self::verified_fingerprint), or by the
+    /// server when such a method completes. A device
     /// whose trust is [`Trust::Verified`] because the owner verified the
     /// contact's comparison code has `verified` `false`. Absent on the wire
     /// reads as `false`.
@@ -275,15 +278,17 @@ pub struct ChatContact {
     pub last_active_at: Option<UTCDate>,
     /// The `reachable` property (draft-atwood-jmap-chat-00 §4.8).
     ///
-    /// Server-set. `true` when the server knows that at least one of this
-    /// contact's devices can currently receive messages in a Chat the
-    /// contact shares with the owner; `false` otherwise, including when
-    /// they share no Chat. It is the server's observation of the
-    /// contact's devices, not their presence: clients MUST NOT present it
+    /// Server-set. `Some(true)` when the server knows that at least one of
+    /// this contact's devices can currently receive messages in a Chat the
+    /// contact shares with the owner; `Some(false)` otherwise, including
+    /// when they share no Chat. It is the server's observation of the
+    /// contact's devices, not their presence: clients SHOULD NOT present it
     /// as presence or as an "online" indicator. How the server learns it
-    /// is implementation-defined. Absent on the wire reads as `false`.
-    #[serde(default)]
-    pub reachable: bool,
+    /// is implementation-defined. `None` when the server does not report
+    /// it, which is not the same as `false`: a server with no view of a
+    /// contact's devices omits it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reachable: Option<bool>,
     /// The `statusText` property (draft-atwood-jmap-chat-00 §4.8).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status_text: Option<String>,
@@ -325,13 +330,18 @@ pub struct ChatContact {
     ///
     /// `true` when the owner has compared
     /// [`comparison_code`](Self::comparison_code) with the contact and
-    /// confirmed it, and the identity it covered is still the one recorded
-    /// for this contact. Set by the owner via `ChatContact/set` update,
-    /// together with
-    /// [`verified_comparison_code`](Self::verified_comparison_code);
-    /// setting it `true` while `trust` is [`Trust::Changed`] accepts the
-    /// identity the contact now presents. Never sent to a peer. Absent on
-    /// the wire reads as `false`, and every [`ChatContact`] serializes it.
+    /// confirmed it, or verified the contact's identity by a verification
+    /// method an end-to-end scheme or credential type defines
+    /// (§Verification Methods), and the identity verified is still the one
+    /// recorded for this contact. Set by the owner via `ChatContact/set`
+    /// update, together with
+    /// [`verified_comparison_code`](Self::verified_comparison_code), or by
+    /// the server when such a method completes; setting it `true` while
+    /// `trust` is [`Trust::Changed`] accepts the identity the contact now
+    /// presents. Never sent to a peer. Absent on the wire reads as
+    /// `false`, and every [`ChatContact`] serializes it; a server without
+    /// [`JMAP_CHAT_TRUST_URI`](crate::JMAP_CHAT_TRUST_URI) leaves it out
+    /// of what it returns.
     #[serde(default)]
     pub verified: bool,
     /// The `verifiedComparisonCode` property (draft-atwood-jmap-chat-00
@@ -344,8 +354,9 @@ pub struct ChatContact {
     pub verified_comparison_code: Option<String>,
     /// The `devices` property (draft-atwood-jmap-chat-00 §`ChatContact`).
     ///
-    /// The contact's devices that are now members of a Chat the contact
-    /// shares with the owner, keyed by a server-assigned Id. Of each
+    /// The contact's devices: the keys the end-to-end layer now associates
+    /// with the contact (§Devices), keyed by a server-assigned Id that is
+    /// stable while the device is listed. Of each
     /// device the owner sets only `verified` and `verifiedFingerprint`,
     /// through the `ChatContact/set` patches `devices/<id>/verified` and
     /// `devices/<id>/verifiedFingerprint`; every other property is
@@ -390,8 +401,7 @@ impl ChatContact {
     /// Construct a [`ChatContact`] from its required fields.
     ///
     /// All optional fields default to `None`, and
-    /// [`reachable`](Self::reachable) and [`verified`](Self::verified) to
-    /// `false`.
+    /// [`verified`](Self::verified) to `false`.
     pub fn new(
         id: Id,
         identity: impl Into<String>,
@@ -410,7 +420,7 @@ impl ChatContact {
             display_name: None,
             presence: None,
             last_active_at: None,
-            reachable: false,
+            reachable: None,
             status_text: None,
             status_emoji: None,
             endpoints: None,
@@ -578,7 +588,7 @@ mod tests {
             display_name: None,
             presence: None,
             last_active_at: None,
-            reachable: false,
+            reachable: None,
             status_text: None,
             status_emoji: None,
             endpoints: None,
@@ -631,7 +641,7 @@ mod tests {
             display_name: None,
             presence: None,
             last_active_at: None,
-            reachable: false,
+            reachable: None,
             status_text: None,
             status_emoji: None,
             endpoints: None,

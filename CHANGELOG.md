@@ -125,6 +125,36 @@ wire behaviour that a conforming peer can observe.
   because a client that sends an offer with no session description has a
   call that will not connect.
 
+### Changed
+
+- **BREAKING** **jmap-chat-types**, **jmap-chat-server**: the identity and
+  trust properties move behind their own capability,
+  `urn:ietf:params:jmap:chat:trust` (draft-atwood-jmap-chat-00 §End-to-End
+  Identity and Trust, jmap-chat-spec 643e8c0). jmap-chat-types gains
+  `JMAP_CHAT_TRUST_URI` and `ChatTrustCapability`, whose `own_identity`
+  (required) replaces `ChatCapability::own_identity`, now removed: an old
+  server's `ownIdentity` in the chat capability lands in `extra`.
+  `ChatContact::reachable` becomes `Option<bool>` and is omitted when
+  `None` (the property is now optional: absent is not `false`).
+  jmap-chat-server gains `ChatSettings::trust_capability` (default
+  `Ok(None)`, forwarded by `DelegateChatSettings`) and
+  `MemoryBackend::with_trust_capability`. `handle_contact_get` and
+  `handle_contact_set` take the request's `using`. `ChatContact/get`,
+  `ChatContact/set`, `Message/get` and `Message/set`, and their
+  object-history forms, return `comparisonCode`, `comparisonCodeCovers`,
+  `trust`, `verified`, `devices`, `senderDeviceId` and `senderTrust` only
+  when the account has the capability and `using` names it; otherwise they
+  omit them, and refuse a `ChatContact/set` or `Message/set` patch naming
+  one with `invalidProperties` naming each key. A backend that keeps the
+  default sees every ChatContact without `"verified"`. The
+  `ChatStore::update_object` verification contract now covers only the
+  owner's verification patches: `MemoryBackend` stores any other
+  `ChatContact` write as given, without recomputing `trust` (it used to
+  recompute on every update, the backend's own projection writes
+  included), and records a `verified: true` without an echo, which
+  `ChatContact/set` never passes, as a scheme-defined verification method
+  that completed (§Verification Methods).
+
 ## [0.6.2] - 2026-11-22
 
 A patch release on the 0.6 line: a security fix and other fixes, plus

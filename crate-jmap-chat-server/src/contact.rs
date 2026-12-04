@@ -37,6 +37,7 @@ use serde_json::{Value, json};
 
 use crate::ChatBackend;
 use crate::helpers::check_read_only_patch;
+use crate::helpers::{CONTACT_TRUST_PROPERTIES, patch_keys_naming, strip_properties, trust_in_use};
 use crate::helpers::{
     SetAccumulators, enforce_max_objects_in_get, enforce_max_objects_in_set, extract_account_id,
     finalize_set_response, not_found_json, now_utc_string, optional_arg, reject_unsupported_sort,
@@ -58,6 +59,14 @@ use jmap_server::{SetError, SetErrorType};
 /// `ids`, optional `properties`); the returned `Value` is the §5.1
 /// `/get` response shape (`accountId`, `state`, `list`, `notFound`).
 ///
+/// `using` is the request's capability list. The identity and trust
+/// properties (`comparisonCode`, `comparisonCodeCovers`, `trust`,
+/// `verified`, `devices`) are returned only when it names
+/// `urn:ietf:params:jmap:chat:trust` and
+/// [`ChatSettings::trust_capability`](crate::ChatSettings::trust_capability)
+/// is `Some` for the account (draft-atwood-jmap-chat-00 §The
+/// urn:ietf:params:jmap:chat:trust Capability); otherwise they are omitted.
+///
 /// Returns `(response_args, extra_invocations)`. The extra list is always empty.
 ///
 /// # Errors
@@ -73,6 +82,7 @@ pub async fn handle_contact_get<B: ChatBackend>(
     backend: &B,
     caller: &B::CallerCtx,
     args: Value,
+    using: &[String],
 ) -> Result<HandlerOutput, JmapError> {
     let (account_id, mut args) = extract_account_id(args)?;
 
@@ -105,10 +115,17 @@ pub async fn handle_contact_get<B: ChatBackend>(
         .await
         .map_err(|e| server_fail_from_backend(&e))?;
 
+    let trust = trust_in_use(backend, caller, &account_id, using).await?;
     let list_json: Vec<Value> = list
         .iter()
-        .map(serialize_value)
-        .collect::<Result<Vec<_>, _>>()?;
+        .map(|contact| {
+            let mut value = serialize_value(contact)?;
+            if !trust {
+                strip_properties(&mut value, CONTACT_TRUST_PROPERTIES);
+            }
+            Ok(value)
+        })
+        .collect::<Result<Vec<_>, JmapError>>()?;
 
     Ok(HandlerOutput::new(json!({
         "accountId": account_id.as_ref(),
@@ -214,9 +231,17 @@ pub async fn handle_contact_changes<B: ChatBackend>(
 /// [`ChatStore::create_object`](crate::ChatStore::create_object)).
 ///
 /// `destroy` is rejected with `forbidden`. `update` supports `blocked`,
-/// `displayName`, `verified` with `verifiedComparisonCode`, and
-/// `devices/<id>/verified` with `devices/<id>/verifiedFingerprint`
-/// (§ChatContact/set, §Verifying a Contact); `id`, `identity`,
+/// `displayName` and, with `urn:ietf:params:jmap:chat:trust`, `verified`
+/// with `verifiedComparisonCode`, and `devices/<id>/verified` with
+/// `devices/<id>/verifiedFingerprint` (§ChatContact/set, §Verifying a
+/// Contact). `using` is the request's capability list: unless it names
+/// that capability and
+/// [`ChatSettings::trust_capability`](crate::ChatSettings::trust_capability)
+/// is `Some` for the account, a patch naming any identity or trust
+/// property (`comparisonCode`, `comparisonCodeCovers`, `trust`,
+/// `verified`, `verifiedComparisonCode`, `devices` or a path inside it)
+/// is refused with `invalidProperties` naming each such key, and
+/// `created` and `updated` omit those properties. `id`, `identity`,
 /// `firstSeenAt`, `lastSeenAt` and the other server-set properties are
 /// rejected in updates unless identical to the stored value (RFC 8620
 /// §5.3); an empty patch is a no-op success.
@@ -261,6 +286,7 @@ pub async fn handle_contact_set<B: ChatBackend>(
     backend: &B,
     caller: &B::CallerCtx,
     args: Value,
+    using: &[String],
 ) -> Result<HandlerOutput, JmapError> {
     let (account_id, mut args) = extract_account_id(args)?;
 
@@ -292,6 +318,7 @@ pub async fn handle_contact_set<B: ChatBackend>(
         backend,
         caller,
         account_id: &account_id,
+        trust: trust_in_use(backend, caller, &account_id, using).await?,
     };
     let mut acc = SetAccumulators::default();
     let mut mutated = set_create(&ctx, &mut args, &mut acc).await?;
@@ -310,6 +337,21 @@ struct SetCtx<'a, B: ChatBackend> {
     backend: &'a B,
     caller: &'a B::CallerCtx,
     account_id: &'a Id,
+    /// Whether the request may see and set the trust properties
+    /// ([`trust_in_use`]).
+    trust: bool,
+}
+
+impl<B: ChatBackend> SetCtx<'_, B> {
+    /// `contact` as `created` or `updated` reports it: without the trust
+    /// properties unless the request may see them.
+    fn reported(&self, contact: &ChatContact) -> Result<Value, JmapError> {
+        let mut value = jmap_server::serialize_value(contact)?;
+        if !self.trust {
+            strip_properties(&mut value, CONTACT_TRUST_PROPERTIES);
+        }
+        Ok(value)
+    }
 }
 
 /// The `create` part of `ChatContact/set`. Returns whether the backend was
@@ -382,10 +424,8 @@ async fn set_create<B: ChatBackend>(
             {
                 Ok((_server_id, created_obj)) => {
                     mutated = true;
-                    acc.created.insert(
-                        create_id.clone(),
-                        jmap_server::serialize_value(&created_obj)?,
-                    );
+                    acc.created
+                        .insert(create_id.clone(), ctx.reported(&created_obj)?);
                 }
                 Err(e) => {
                     acc.not_created
@@ -429,6 +469,22 @@ async fn update_one<B: ChatBackend>(
             return Ok(false);
         }
     };
+
+    // draft-atwood-jmap-chat-00 §The urn:ietf:params:jmap:chat:trust
+    // Capability: without it a server "rejects a patch naming one with an
+    // `invalidProperties` SetError", whatever its value.
+    if !ctx.trust
+        && let Value::Object(map) = &patch_val
+    {
+        let named = patch_keys_naming(map, CONTACT_TRUST_PROPERTIES);
+        if !named.is_empty() {
+            acc.not_updated.insert(
+                id_str,
+                json!({ "type": "invalidProperties", "properties": named }),
+            );
+            return Ok(false);
+        }
+    }
 
     // Reject patches to server-set or immutable ChatContact
     // properties (§ChatContact).
@@ -503,8 +559,7 @@ async fn update_one<B: ChatBackend>(
         .await
     {
         Ok(Some(obj)) => {
-            acc.updated
-                .insert(id_str, jmap_server::serialize_value(&obj)?);
+            acc.updated.insert(id_str, ctx.reported(&obj)?);
             Ok(true)
         }
         Ok(None) => {
