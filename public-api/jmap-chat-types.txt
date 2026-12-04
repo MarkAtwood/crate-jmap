@@ -1828,7 +1828,7 @@ pub jmap_chat_types::Message::reply_to: core::option::Option<jmap_types::id::Id>
 pub jmap_chat_types::Message::sender_device_id: core::option::Option<jmap_types::id::Id>
 pub jmap_chat_types::Message::sender_expires_at: core::option::Option<jmap_types::id::UTCDate>
 pub jmap_chat_types::Message::sender_id: jmap_types::id::Id
-pub jmap_chat_types::Message::sender_msg_id: jmap_types::id::Id
+pub jmap_chat_types::Message::sender_msg_id: jmap_chat_types::SenderAssignedId
 pub jmap_chat_types::Message::sender_trust: core::option::Option<jmap_chat_types::Trust>
 pub jmap_chat_types::Message::sent_at: jmap_types::id::UTCDate
 pub jmap_chat_types::Message::subject: core::option::Option<alloc::string::String>
@@ -1836,7 +1836,7 @@ pub jmap_chat_types::Message::thread_root_id: core::option::Option<jmap_types::i
 pub jmap_chat_types::Message::topic_id: core::option::Option<alloc::string::String>
 pub jmap_chat_types::Message::unread_reply_count: core::option::Option<u64>
 impl jmap_chat_types::Message
-pub fn jmap_chat_types::Message::new(jmap_types::id::Id, jmap_types::id::Id, jmap_types::id::Id, jmap_types::id::Id, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<jmap_chat_types::BodyType>, jmap_types::id::UTCDate, jmap_types::id::UTCDate, jmap_chat_types::DeliveryState) -> Self
+pub fn jmap_chat_types::Message::new(jmap_types::id::Id, jmap_chat_types::SenderAssignedId, jmap_types::id::Id, jmap_types::id::Id, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<jmap_chat_types::BodyType>, jmap_types::id::UTCDate, jmap_types::id::UTCDate, jmap_chat_types::DeliveryState) -> Self
 impl core::clone::Clone for jmap_chat_types::Message
 pub fn jmap_chat_types::Message::clone(&self) -> jmap_chat_types::Message
 impl core::cmp::PartialEq for jmap_chat_types::Message
@@ -2106,6 +2106,65 @@ impl serde_core::ser::Serialize for jmap_chat_types::RolePatch
 pub fn jmap_chat_types::RolePatch::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
 impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::RolePatch
 pub fn jmap_chat_types::RolePatch::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct jmap_chat_types::SenderAssignedId(_)
+impl jmap_chat_types::SenderAssignedId
+pub fn jmap_chat_types::SenderAssignedId::as_str(&self) -> &str
+pub fn jmap_chat_types::SenderAssignedId::into_string(self) -> alloc::string::String
+pub fn jmap_chat_types::SenderAssignedId::new(impl core::convert::Into<alloc::string::String>) -> core::result::Result<Self, jmap_chat_types::SenderAssignedIdError>
+pub fn jmap_chat_types::SenderAssignedId::reaction_patch_key(&self) -> alloc::string::String
+impl core::borrow::Borrow<str> for jmap_chat_types::SenderAssignedId
+pub fn jmap_chat_types::SenderAssignedId::borrow(&self) -> &str
+impl core::clone::Clone for jmap_chat_types::SenderAssignedId
+pub fn jmap_chat_types::SenderAssignedId::clone(&self) -> jmap_chat_types::SenderAssignedId
+impl core::cmp::Eq for jmap_chat_types::SenderAssignedId
+impl core::cmp::Ord for jmap_chat_types::SenderAssignedId
+pub fn jmap_chat_types::SenderAssignedId::cmp(&self, &jmap_chat_types::SenderAssignedId) -> core::cmp::Ordering
+impl core::cmp::PartialEq for jmap_chat_types::SenderAssignedId
+pub fn jmap_chat_types::SenderAssignedId::eq(&self, &jmap_chat_types::SenderAssignedId) -> bool
+impl core::cmp::PartialEq<&str> for jmap_chat_types::SenderAssignedId
+pub fn jmap_chat_types::SenderAssignedId::eq(&self, &&str) -> bool
+impl core::cmp::PartialEq<str> for jmap_chat_types::SenderAssignedId
+pub fn jmap_chat_types::SenderAssignedId::eq(&self, &str) -> bool
+impl core::cmp::PartialOrd for jmap_chat_types::SenderAssignedId
+pub fn jmap_chat_types::SenderAssignedId::partial_cmp(&self, &jmap_chat_types::SenderAssignedId) -> core::option::Option<core::cmp::Ordering>
+impl core::convert::AsRef<str> for jmap_chat_types::SenderAssignedId
+pub fn jmap_chat_types::SenderAssignedId::as_ref(&self) -> &str
+impl core::convert::From<jmap_types::id::Id> for jmap_chat_types::SenderAssignedId
+pub fn jmap_chat_types::SenderAssignedId::from(jmap_types::id::Id) -> Self
+impl core::convert::TryFrom<&str> for jmap_chat_types::SenderAssignedId
+pub type jmap_chat_types::SenderAssignedId::Error = jmap_chat_types::SenderAssignedIdError
+pub fn jmap_chat_types::SenderAssignedId::try_from(&str) -> core::result::Result<Self, Self::Error>
+impl core::convert::TryFrom<alloc::string::String> for jmap_chat_types::SenderAssignedId
+pub type jmap_chat_types::SenderAssignedId::Error = jmap_chat_types::SenderAssignedIdError
+pub fn jmap_chat_types::SenderAssignedId::try_from(alloc::string::String) -> core::result::Result<Self, Self::Error>
+impl core::fmt::Debug for jmap_chat_types::SenderAssignedId
+pub fn jmap_chat_types::SenderAssignedId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for jmap_chat_types::SenderAssignedId
+pub fn jmap_chat_types::SenderAssignedId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for jmap_chat_types::SenderAssignedId
+pub fn jmap_chat_types::SenderAssignedId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::StructuralPartialEq for jmap_chat_types::SenderAssignedId
+impl core::str::traits::FromStr for jmap_chat_types::SenderAssignedId
+pub type jmap_chat_types::SenderAssignedId::Err = jmap_chat_types::SenderAssignedIdError
+pub fn jmap_chat_types::SenderAssignedId::from_str(&str) -> core::result::Result<Self, Self::Err>
+impl serde_core::ser::Serialize for jmap_chat_types::SenderAssignedId
+pub fn jmap_chat_types::SenderAssignedId::serialize<S: serde_core::ser::Serializer>(&self, S) -> core::result::Result<<S as serde_core::ser::Serializer>::Ok, <S as serde_core::ser::Serializer>::Error>
+impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::SenderAssignedId
+pub fn jmap_chat_types::SenderAssignedId::deserialize<D: serde_core::de::Deserializer<'de>>(D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
+#[non_exhaustive] pub struct jmap_chat_types::SenderAssignedIdError
+pub jmap_chat_types::SenderAssignedIdError::octets: usize
+impl core::clone::Clone for jmap_chat_types::SenderAssignedIdError
+pub fn jmap_chat_types::SenderAssignedIdError::clone(&self) -> jmap_chat_types::SenderAssignedIdError
+impl core::cmp::Eq for jmap_chat_types::SenderAssignedIdError
+impl core::cmp::PartialEq for jmap_chat_types::SenderAssignedIdError
+pub fn jmap_chat_types::SenderAssignedIdError::eq(&self, &jmap_chat_types::SenderAssignedIdError) -> bool
+impl core::error::Error for jmap_chat_types::SenderAssignedIdError
+impl core::fmt::Debug for jmap_chat_types::SenderAssignedIdError
+pub fn jmap_chat_types::SenderAssignedIdError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for jmap_chat_types::SenderAssignedIdError
+pub fn jmap_chat_types::SenderAssignedIdError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for jmap_chat_types::SenderAssignedIdError
+impl core::marker::StructuralPartialEq for jmap_chat_types::SenderAssignedIdError
 #[non_exhaustive] pub struct jmap_chat_types::Space
 pub jmap_chat_types::Space::categories: alloc::vec::Vec<jmap_chat_types::Category>
 pub jmap_chat_types::Space::closed_at: core::option::Option<jmap_types::id::UTCDate>
@@ -2356,6 +2415,7 @@ pub const jmap_chat_types::JMAP_CHAT_WEBSOCKET_URI: &str
 pub const jmap_chat_types::JMAP_URI_TASK_TYPE: &str
 pub const jmap_chat_types::MANDATORY_DID_METHODS: &[&str]
 pub const jmap_chat_types::RECOMMENDED_CHAT_MEMBER_ROLES: &[&str]
+pub const jmap_chat_types::SENDER_ASSIGNED_ID_MAX_OCTETS: usize
 pub const jmap_chat_types::SPACE_CALENDAR_ID_PROPERTY: &str
 pub const jmap_chat_types::SPACE_TASK_LIST_ID_PROPERTY: &str
 pub const jmap_chat_types::SPEC_CHANNEL_PERMISSION_TARGET_TYPES: &[&str]

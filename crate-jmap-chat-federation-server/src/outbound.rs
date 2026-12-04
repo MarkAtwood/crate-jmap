@@ -40,7 +40,7 @@ pub async fn outbound_reference<B: ChatBackend>(
     caller: &B::CallerCtx,
     account_id: &Id,
     local_id: Option<&Id>,
-) -> Result<Option<Id>, B::Error> {
+) -> Result<Option<jmap_chat_types::SenderAssignedId>, B::Error> {
     let Some(local_id) = local_id else {
         return Ok(None);
     };

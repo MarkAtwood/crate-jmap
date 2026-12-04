@@ -210,7 +210,7 @@ async fn store_server_message_builds_with_backend_id() {
     let backend = TrackingBackend::new();
     seed(backend.inner());
     let at = UTCDate::from("2026-01-02T00:00:00Z");
-    let smid = Id::from("01J00000000000000000000009");
+    let smid = jmap_chat_types::SenderAssignedId::from(Id::from("01J00000000000000000000009"));
     let build = |id: &Id| {
         Message::new(
             id.clone(),

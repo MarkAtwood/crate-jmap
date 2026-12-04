@@ -40,7 +40,7 @@ pub enum OutboundEvent {
         /// The Message's local id.
         message_id: Id,
         /// The Message's `senderMsgId` (`message.senderMsgId`).
-        sender_msg_id: Id,
+        sender_msg_id: jmap_chat_types::SenderAssignedId,
     },
     /// The owner set `deletedForAll: true` on a Message they sent.
     /// draft-atwood-jmap-chat-federation-00 §Peer/retract "Sender
@@ -54,7 +54,7 @@ pub enum OutboundEvent {
         /// The Message's local id.
         message_id: Id,
         /// The Message's `senderMsgId` (`Peer/retract` `senderMsgId`).
-        sender_msg_id: Id,
+        sender_msg_id: jmap_chat_types::SenderAssignedId,
     },
     /// The owner edited a Message's `body`, `bodyType`, `mentions` or
     /// `broadcastMentions`. draft-atwood-jmap-chat-00 §Editing a Message:
@@ -67,7 +67,7 @@ pub enum OutboundEvent {
         /// The Message's local id.
         message_id: Id,
         /// The Message's `senderMsgId` (`edit.senderMsgId`).
-        sender_msg_id: Id,
+        sender_msg_id: jmap_chat_types::SenderAssignedId,
     },
     /// The owner added or removed one of their reactions on a Message.
     /// draft-atwood-jmap-chat-00 §Adding and Removing Reactions: the
@@ -82,9 +82,9 @@ pub enum OutboundEvent {
         /// The Message's local id.
         message_id: Id,
         /// The Message's `senderMsgId` (`reactionUpdate.senderMsgId`).
-        sender_msg_id: Id,
+        sender_msg_id: jmap_chat_types::SenderAssignedId,
         /// The `reactions` map key (`reactionUpdate.senderReactionId`).
-        sender_reaction_id: String,
+        sender_reaction_id: jmap_chat_types::SenderAssignedId,
         /// `reactionUpdate.action`.
         action: ReactionAction,
     },
@@ -116,7 +116,7 @@ pub enum OutboundEvent {
         /// hard-deleted by the time the event is reported.
         message_id: Id,
         /// The Message's `senderMsgId` (`Peer/receipt` `senderMsgId`).
-        sender_msg_id: Id,
+        sender_msg_id: jmap_chat_types::SenderAssignedId,
         /// The Message's `senderId`: the `ChatContact` id of its original
         /// sender, whose identity is the `Peer/receipt` `recipientUserId`
         /// ("the message's original sender").

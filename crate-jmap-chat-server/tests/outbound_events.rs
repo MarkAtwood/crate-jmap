@@ -140,8 +140,9 @@ fn reaction_update(sender_reaction_id: &str, action: ReactionAction) -> Outbound
     OutboundEvent::ReactionUpdate {
         chat_id: Id::from("dm"),
         message_id: Id::from("m1"),
-        sender_msg_id: Id::from("smid-m1"),
-        sender_reaction_id: sender_reaction_id.to_owned(),
+        sender_msg_id: Id::from("smid-m1").into(),
+        sender_reaction_id: jmap_chat_types::SenderAssignedId::new(sender_reaction_id)
+            .expect("valid"),
         action,
     }
 }
@@ -275,7 +276,7 @@ async fn delete_for_all_reports_one_retract() {
         vec![OutboundEvent::Retract {
             chat_id: Id::from("dm"),
             message_id: Id::from("m1"),
-            sender_msg_id: Id::from("smid-m1"),
+            sender_msg_id: Id::from("smid-m1").into(),
         }]
     );
 }
@@ -346,7 +347,7 @@ async fn edit_reports_one_edit() {
         vec![OutboundEvent::Edit {
             chat_id: Id::from("dm"),
             message_id: Id::from("m1"),
-            sender_msg_id: Id::from("smid-m1"),
+            sender_msg_id: Id::from("smid-m1").into(),
         }]
     );
 }
@@ -592,7 +593,7 @@ async fn create_reports_one_new_message() {
         vec![OutboundEvent::NewMessage {
             chat_id: Id::from("g1"),
             message_id: Id::from(id),
-            sender_msg_id: Id::from(sender_msg_id),
+            sender_msg_id: jmap_chat_types::SenderAssignedId::new(sender_msg_id).expect("valid"),
         }]
     );
 }
@@ -761,7 +762,7 @@ fn receipt(read_disposition: Option<ReadDisposition>) -> OutboundEvent {
     OutboundEvent::Receipt {
         chat_id: Id::from("dm"),
         message_id: Id::from("m1"),
-        sender_msg_id: Id::from("smid-m1"),
+        sender_msg_id: Id::from("smid-m1").into(),
         sender_id: Id::from("bob"),
         read_at: UTCDate::from("2026-01-02T00:00:00Z"),
         read_disposition,
@@ -927,7 +928,7 @@ async fn group_burn_on_read_receipt_names_original_sender() {
         vec![OutboundEvent::Receipt {
             chat_id: Id::from("g1"),
             message_id: Id::from("m1"),
-            sender_msg_id: Id::from("smid-m1"),
+            sender_msg_id: Id::from("smid-m1").into(),
             sender_id: Id::from("carol"),
             read_at: UTCDate::from("2026-01-02T00:00:00Z"),
             read_disposition: Some(ReadDisposition::Displayed),
@@ -1059,4 +1060,81 @@ async fn presence_change_with_identical_server_set_values_reports_presence() {
         backend.take_outbound_events_for_test(),
         vec![OutboundEvent::Presence]
     );
+}
+
+/// The stored `reactions` of `m1`.
+async fn stored_reactions(backend: &MemoryBackend<()>) -> Value {
+    let HandlerOutput { primary, .. } = handle_message_get(
+        backend,
+        &(),
+        json!({ "accountId": ACCOUNT_ID, "ids": ["m1"] }),
+        &[],
+    )
+    .await
+    .expect("Message/get");
+    primary["list"][0]["reactions"].clone()
+}
+
+/// chat-00 §Adding and Removing Reactions (jmap-chat-spec 0283c3e): the
+/// client escapes "any `/` or `~` in the key as a JSON Pointer path
+/// requires". `reactions/a~1b~0c` adds the reaction keyed `a/b~c`, the
+/// event carries that `senderReactionId`, and the same escaped key removes
+/// it.
+#[tokio::test]
+async fn escaped_reaction_key_names_the_decoded_id() {
+    let backend = backend();
+    seed_reacted_message(&backend, json!({}));
+    let resp = message_update(
+        &backend,
+        "m1",
+        json!({ "reactions/a~1b~0c": { "emoji": "+1", "sentAt": "2026-01-02T00:00:00Z" } }),
+    )
+    .await;
+    assert!(resp["updated"].get("m1").is_some(), "{resp}");
+    let reactions = stored_reactions(&backend).await;
+    assert_eq!(reactions["a/b~c"]["emoji"], json!("+1"), "{reactions}");
+    assert_eq!(
+        backend.take_outbound_events_for_test(),
+        vec![reaction_update("a/b~c", ReactionAction::Add)]
+    );
+
+    let resp = message_update(&backend, "m1", json!({ "reactions/a~1b~0c": null })).await;
+    assert!(resp["updated"].get("m1").is_some(), "{resp}");
+    assert_eq!(stored_reactions(&backend).await, json!({}));
+}
+
+/// A key that is not one `senderReactionId` is `invalidPatch`: an invalid
+/// escape, an id longer than 255 octets once decoded, or a path into the
+/// reaction.
+#[tokio::test]
+async fn malformed_reaction_keys_are_invalid_patch() {
+    let backend = backend();
+    seed_reacted_message(&backend, json!({}));
+    let long = format!("reactions/{}", "a".repeat(256));
+    let at_limit = format!("reactions/{}~1", "a".repeat(254));
+    for key in [
+        "reactions/a~2",
+        "reactions/a~",
+        long.as_str(),
+        "reactions/a/emoji",
+    ] {
+        let resp = message_update(
+            &backend,
+            "m1",
+            json!({ key: { "emoji": "+1", "sentAt": "2026-01-02T00:00:00Z" } }),
+        )
+        .await;
+        assert_eq!(
+            resp["notUpdated"]["m1"]["type"], "invalidPatch",
+            "{key}: {resp}"
+        );
+    }
+    // 254 octets and an escaped `/` decode to 255: accepted.
+    let resp = message_update(
+        &backend,
+        "m1",
+        json!({ at_limit.as_str(): { "emoji": "+1", "sentAt": "2026-01-02T00:00:00Z" } }),
+    )
+    .await;
+    assert!(resp["updated"].get("m1").is_some(), "{resp}");
 }

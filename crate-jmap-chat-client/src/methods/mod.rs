@@ -666,21 +666,19 @@ pub struct MessageCreateInput<'a> {
 /// A single reaction change in a `Message/set` patch (JMAP Chat §4.5).
 ///
 /// The patch key is `reactions/<senderReactionId>` (JSON Pointer).
-/// `senderReactionId` is a caller-generated ID (e.g. ULID) that uniquely
-/// identifies this reaction slot for the sending user in this message.
+/// `senderReactionId` is a caller-generated opaque string of 1 to 255
+/// octets (a ULID is a good choice) that uniquely identifies this reaction
+/// slot for the sending user in this message (draft-atwood-jmap-chat-00
+/// §Reaction).
 ///
 /// # Precondition: `sender_reaction_id`
 ///
-/// On both variants, `sender_reaction_id` is embedded in a JSON Pointer
-/// (RFC 6901) as the patch key `reactions/<id>`.
+/// On both variants, `sender_reaction_id` is embedded as the patch key
+/// `reactions/<id>`, with any `~` or `/` escaped as RFC 6901 requires.
 /// [`SessionClient::message_update`](crate::SessionClient::message_update)
-/// rejects an `Add` or `Remove` whose `sender_reaction_id` is empty, or
-/// contains `/` or `~`, with
+/// rejects an `Add` or `Remove` whose `sender_reaction_id` is empty or
+/// longer than 255 octets with
 /// [`ClientError::InvalidArgument`](jmap_base_client::ClientError::InvalidArgument).
-/// The slash/tilde restriction is unintuitive — emoji-shortcode systems
-/// (e.g. `:slight_smile:/+1`) and any user-supplied string source naturally
-/// produce these characters. Generate IDs from a constrained alphabet
-/// (ULID, UUID v4, base64url) rather than from user input.
 #[non_exhaustive]
 #[derive(Debug)]
 pub enum ReactionChange<'a> {
@@ -688,8 +686,8 @@ pub enum ReactionChange<'a> {
     Add {
         /// Caller-generated id (e.g. ULID) identifying this reaction slot.
         ///
-        /// **Precondition**: must be non-empty and must NOT contain `/`
-        /// or `~`. See the enum-level "Precondition" section.
+        /// **Precondition**: 1 to 255 octets. See the enum-level
+        /// "Precondition" section.
         sender_reaction_id: &'a str,
         /// Emoji shortcode or Unicode emoji to react with.
         emoji: &'a str,
@@ -700,8 +698,8 @@ pub enum ReactionChange<'a> {
     Remove {
         /// Caller-generated id identifying the reaction slot to remove.
         ///
-        /// **Precondition**: must be non-empty and must NOT contain `/`
-        /// or `~`. See the enum-level "Precondition" section.
+        /// **Precondition**: 1 to 255 octets. See the enum-level
+        /// "Precondition" section.
         sender_reaction_id: &'a str,
     },
 }

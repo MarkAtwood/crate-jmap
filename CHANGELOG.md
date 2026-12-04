@@ -165,6 +165,31 @@ wire behaviour that a conforming peer can observe.
 
 ### Changed
 
+- **BREAKING** **jmap-chat-types**, **jmap-chat-federation-types**,
+  **jmap-chat-server**, **jmap-chat-federation-server**,
+  **jmap-chat-client**: `senderMsgId` and `senderReactionId` are opaque
+  strings of 1 to 255 octets, compared octet for octet
+  (draft-atwood-jmap-chat-00 §Message IDs, §Reaction, jmap-chat-spec
+  0283c3e). jmap-chat-types gets `SenderAssignedId`, which checks the
+  bounds when built (`new`, `TryFrom`, `FromStr`) or deserialized,
+  `From<Id>` for a server's own message, `SenderAssignedIdError` and
+  `SENDER_ASSIGNED_ID_MAX_OCTETS`, and `reaction_patch_key`, which escapes
+  `~` and `/` as RFC 6901 requires. It replaces `Id` in
+  `Message::sender_msg_id`; the `PeerMessage`, `PeerEdit`,
+  `PeerReactionUpdate`, `PeerReceipt` and `PeerRetract` sender ids, and the
+  federation `replyTo`, `threadRootId` and `lastSeenSenderMsgId`; the
+  `OutboundEvent` sender ids (`sender_reaction_id` was `String`);
+  `find_message_by_sender_msg_id`, `store_server_message` and
+  `outbound_reference`. A sender id that is not an RFC 8620 Id (a Matrix
+  event id, a Slack `ts`) now decodes; an empty or over-long one still
+  fails.
+  `Message.reactions` stays keyed by `String`. `Message/set` decodes the
+  RFC 6901 escapes of a `reactions/<senderReactionId>` key, where it used
+  to refuse any `~` or `/`, and answers `invalidPatch` for an invalid
+  escape, an unescaped `/` or an id outside the bounds; `Peer/deliver`
+  escapes the id when it patches a reaction; and
+  `SessionClient::message_update` escapes a `sender_reaction_id` it used to
+  refuse for holding `/` or `~`, and refuses one longer than 255 octets.
 - **jmap-chat-types**, **jmap-chat-server**,
   **jmap-chat-federation-server**: `ChatMember.role` is an extensible
   string (draft-atwood-jmap-chat-00 §`ChatMember`, jmap-chat-spec

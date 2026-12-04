@@ -838,7 +838,7 @@ impl SlackBridge {
         let id = self.inner.mint_id();
         let mut msg = Message::new(
             id.clone(),
-            id.clone(),
+            jmap_chat_types::SenderAssignedId::from(id.clone()),
             sender,
             chat_id.clone(),
             converted.body,

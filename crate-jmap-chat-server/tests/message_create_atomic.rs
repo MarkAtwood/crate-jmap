@@ -107,7 +107,7 @@ async fn check_create<B: ChatBackend<CallerCtx = ()>>(
         vec![OutboundEvent::NewMessage {
             chat_id: Id::from("g1"),
             message_id: Id::from(id.as_str()),
-            sender_msg_id: Id::from(id.as_str()),
+            sender_msg_id: Id::from(id.as_str()).into(),
         }]
     );
 }

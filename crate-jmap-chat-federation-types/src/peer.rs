@@ -23,7 +23,7 @@
 
 use jmap_chat_types::{
     Attachment, BodyType, BroadcastMention, ChatKind, ChatMemberRole, Clearable, MessageAction,
-    Presence, ReadDisposition,
+    Presence, ReadDisposition, SenderAssignedId,
 };
 use jmap_cid_types::Sha256;
 use jmap_types::{Id, UTCDate};
@@ -96,8 +96,9 @@ impl PeerAttachment {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PeerMessage {
-    /// Sender-assigned ULID; the idempotency key.
-    pub sender_msg_id: Id,
+    /// The sender-assigned `senderMsgId`, an opaque string of 1 to 255
+    /// octets; the idempotency key.
+    pub sender_msg_id: SenderAssignedId,
     /// Message content.
     pub body: String,
     /// MIME type of `body`.
@@ -117,10 +118,10 @@ pub struct PeerMessage {
     pub actions: Option<Vec<MessageAction>>,
     /// The sending server's `senderMsgId` of the replied-to message.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reply_to: Option<Id>,
+    pub reply_to: Option<SenderAssignedId>,
     /// The sending server's `senderMsgId` of the thread root.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub thread_root_id: Option<Id>,
+    pub thread_root_id: Option<SenderAssignedId>,
     /// Topic identifier, carried unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub topic_id: Option<String>,
@@ -129,7 +130,7 @@ pub struct PeerMessage {
     pub subject: Option<String>,
     /// Causal hint: the latest `senderMsgId` the sender had stored.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub last_seen_sender_msg_id: Option<Id>,
+    pub last_seen_sender_msg_id: Option<SenderAssignedId>,
     /// Hard-deletion deadline.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sender_expires_at: Option<UTCDate>,
@@ -147,7 +148,7 @@ pub struct PeerMessage {
 impl PeerMessage {
     /// A new message from its required fields.
     pub fn new(
-        sender_msg_id: Id,
+        sender_msg_id: SenderAssignedId,
         body: impl Into<String>,
         body_type: impl Into<BodyType>,
         sent_at: UTCDate,
@@ -181,7 +182,7 @@ impl PeerMessage {
 #[serde(rename_all = "camelCase")]
 pub struct PeerEdit {
     /// `senderMsgId` of the message to edit.
-    pub sender_msg_id: Id,
+    pub sender_msg_id: SenderAssignedId,
     /// New body content.
     pub body: String,
     /// MIME type of the new body.
@@ -202,7 +203,7 @@ pub struct PeerEdit {
 impl PeerEdit {
     /// An edit from its required fields.
     pub fn new(
-        sender_msg_id: Id,
+        sender_msg_id: SenderAssignedId,
         body: impl Into<String>,
         body_type: impl Into<BodyType>,
         edited_at: UTCDate,
@@ -238,9 +239,10 @@ pub enum ReactionAction {
 #[serde(rename_all = "camelCase")]
 pub struct PeerReactionUpdate {
     /// `senderMsgId` of the target message.
-    pub sender_msg_id: Id,
-    /// Sender-assigned ULID of this reaction; the `reactions` map key.
-    pub sender_reaction_id: Id,
+    pub sender_msg_id: SenderAssignedId,
+    /// The sender-assigned `senderReactionId`, an opaque string of 1 to
+    /// 255 octets; the `reactions` map key.
+    pub sender_reaction_id: SenderAssignedId,
     /// Non-empty string identifying the reaction.
     pub emoji: String,
     /// Space-scoped custom emoji id.
@@ -258,8 +260,8 @@ pub struct PeerReactionUpdate {
 impl PeerReactionUpdate {
     /// A reaction update from its required fields.
     pub fn new(
-        sender_msg_id: Id,
-        sender_reaction_id: Id,
+        sender_msg_id: SenderAssignedId,
+        sender_reaction_id: SenderAssignedId,
         emoji: impl Into<String>,
         action: ReactionAction,
         sent_at: UTCDate,
@@ -441,8 +443,8 @@ pub struct PeerReceiptArgs {
     /// `recipientUserId`: the identity string of the owner of the
     /// mailbox that holds the message: the message's original sender.
     pub recipient_user_id: String,
-    /// The sender-assigned ULID of the acknowledged message.
-    pub sender_msg_id: Id,
+    /// The sender-assigned `senderMsgId` of the acknowledged message.
+    pub sender_msg_id: SenderAssignedId,
     /// When the recipient's mailbox stored the message.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delivered_at: Option<UTCDate>,
@@ -468,7 +470,7 @@ impl PeerReceiptArgs {
     pub fn new(
         account_id: Id,
         recipient_user_id: impl Into<String>,
-        sender_msg_id: Id,
+        sender_msg_id: SenderAssignedId,
         reader_user_id: impl Into<String>,
     ) -> Self {
         Self {
@@ -542,8 +544,8 @@ pub struct PeerRetractArgs {
     pub chat_id: Id,
     /// The retracting user's identity string.
     pub sender_user_id: String,
-    /// The sender-assigned ULID of the message to retract.
-    pub sender_msg_id: Id,
+    /// The sender-assigned `senderMsgId` of the message to retract.
+    pub sender_msg_id: SenderAssignedId,
     /// Catch-all for extension fields; see workspace AGENTS.md.
     #[serde(flatten, default, skip_serializing_if = "serde_json::Map::is_empty")]
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -556,7 +558,7 @@ impl PeerRetractArgs {
         recipient_user_id: impl Into<String>,
         chat_id: Id,
         sender_user_id: impl Into<String>,
-        sender_msg_id: Id,
+        sender_msg_id: SenderAssignedId,
     ) -> Self {
         Self {
             account_id,

@@ -1,5 +1,6 @@
 //! Chat message, attachments, reactions, and delivery state types.
 
+use crate::SenderAssignedId;
 use crate::contact::Trust;
 use jmap_cid_types::Sha256;
 use jmap_types::{Id, UTCDate, impl_string_enum};
@@ -460,8 +461,12 @@ pub struct DeliveryReceipt {
 pub struct Message {
     /// The `id` property (draft-atwood-jmap-chat-00 §4.11).
     pub id: Id,
-    /// The `senderMsgId` property (draft-atwood-jmap-chat-00 §4.11).
-    pub sender_msg_id: Id,
+    /// The `senderMsgId` property (draft-atwood-jmap-chat-00 §Message IDs).
+    ///
+    /// The sender-assigned identifier: an opaque string of 1 to 255
+    /// octets, compared octet for octet, never parsed or ordered. A
+    /// message this server composed uses its own `id`.
+    pub sender_msg_id: SenderAssignedId,
     /// The `senderId` property (draft-atwood-jmap-chat-00 §4.11).
     ///
     /// The accountId for owner-composed messages, otherwise the
@@ -513,13 +518,14 @@ pub struct Message {
     pub actions: Vec<MessageAction>,
     /// The `reactions` property (draft-atwood-jmap-chat-00 §4.11).
     ///
-    /// Keyed by `senderReactionId` — a client-assigned ULID for
-    /// owner-placed reactions, or a peer-supplied ULID for
-    /// inbound reactions. See the draft (§4.11 "reactions") for
-    /// the assignment contract: this id is what `Message/set`
-    /// patches use as the key for individual reaction add/remove
-    /// operations (`reactions/<senderReactionId>: <Reaction>` to
-    /// add, `reactions/<senderReactionId>: null` to remove).
+    /// `String[Reaction]`, keyed by `senderReactionId` (§Reaction): an
+    /// opaque string of 1 to 255 octets assigned by whoever added the
+    /// reaction (a ULID is a good choice, not a requirement), compared
+    /// octet for octet. `Message/set` patches one entry as
+    /// `reactions/<senderReactionId>` (add with a Reaction, remove with
+    /// `null`), escaping `~` as `~0` and `/` as `~1` (RFC 6901). The map
+    /// does not check its keys; a server rejects one outside the bounds of
+    /// [`SenderAssignedId`].
     #[serde(default)]
     pub reactions: BTreeMap<String, Reaction>,
     /// The `sentAt` property (draft-atwood-jmap-chat-00 §4.11).
@@ -657,7 +663,7 @@ impl Message {
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         id: Id,
-        sender_msg_id: Id,
+        sender_msg_id: SenderAssignedId,
         sender_id: Id,
         chat_id: Id,
         body: impl Into<String>,
@@ -1358,7 +1364,7 @@ mod tests {
     fn message_new_has_empty_broadcast_mentions() {
         let msg = Message::new(
             Id::from("m1"),
-            Id::from("smid1"),
+            crate::SenderAssignedId::new("smid1").expect("valid"),
             Id::from("a1"),
             Id::from("c1"),
             "hi",
@@ -1435,7 +1441,7 @@ mod tests {
     fn delivery_receipts_serialize_in_sorted_key_order() {
         let mut msg = Message::new(
             Id::from("m1"),
-            Id::from("smid1"),
+            crate::SenderAssignedId::new("smid1").expect("valid"),
             Id::from("a1"),
             Id::from("c1"),
             "hi",

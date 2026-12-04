@@ -195,9 +195,9 @@ pub jmap_chat_federation_types::PeerEdit::broadcast_mentions: core::option::Opti
 pub jmap_chat_federation_types::PeerEdit::edited_at: jmap_types::id::UTCDate
 pub jmap_chat_federation_types::PeerEdit::extra: serde_json::map::Map<alloc::string::String, serde_json::value::Value>
 pub jmap_chat_federation_types::PeerEdit::mentions: core::option::Option<alloc::vec::Vec<jmap_chat_federation_types::PeerMention>>
-pub jmap_chat_federation_types::PeerEdit::sender_msg_id: jmap_types::id::Id
+pub jmap_chat_federation_types::PeerEdit::sender_msg_id: jmap_chat_types::sender_id::SenderAssignedId
 impl jmap_chat_federation_types::PeerEdit
-pub fn jmap_chat_federation_types::PeerEdit::new(jmap_types::id::Id, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<jmap_chat_types::message::BodyType>, jmap_types::id::UTCDate) -> Self
+pub fn jmap_chat_federation_types::PeerEdit::new(jmap_chat_types::sender_id::SenderAssignedId, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<jmap_chat_types::message::BodyType>, jmap_types::id::UTCDate) -> Self
 impl core::clone::Clone for jmap_chat_federation_types::PeerEdit
 pub fn jmap_chat_federation_types::PeerEdit::clone(&self) -> jmap_chat_federation_types::PeerEdit
 impl core::cmp::PartialEq for jmap_chat_federation_types::PeerEdit
@@ -261,17 +261,17 @@ pub jmap_chat_federation_types::PeerMessage::broadcast_mentions: core::option::O
 pub jmap_chat_federation_types::PeerMessage::burn_on_read: core::option::Option<bool>
 pub jmap_chat_federation_types::PeerMessage::expires_after_read_seconds: core::option::Option<u64>
 pub jmap_chat_federation_types::PeerMessage::extra: serde_json::map::Map<alloc::string::String, serde_json::value::Value>
-pub jmap_chat_federation_types::PeerMessage::last_seen_sender_msg_id: core::option::Option<jmap_types::id::Id>
+pub jmap_chat_federation_types::PeerMessage::last_seen_sender_msg_id: core::option::Option<jmap_chat_types::sender_id::SenderAssignedId>
 pub jmap_chat_federation_types::PeerMessage::mentions: core::option::Option<alloc::vec::Vec<jmap_chat_federation_types::PeerMention>>
-pub jmap_chat_federation_types::PeerMessage::reply_to: core::option::Option<jmap_types::id::Id>
+pub jmap_chat_federation_types::PeerMessage::reply_to: core::option::Option<jmap_chat_types::sender_id::SenderAssignedId>
 pub jmap_chat_federation_types::PeerMessage::sender_expires_at: core::option::Option<jmap_types::id::UTCDate>
-pub jmap_chat_federation_types::PeerMessage::sender_msg_id: jmap_types::id::Id
+pub jmap_chat_federation_types::PeerMessage::sender_msg_id: jmap_chat_types::sender_id::SenderAssignedId
 pub jmap_chat_federation_types::PeerMessage::sent_at: jmap_types::id::UTCDate
 pub jmap_chat_federation_types::PeerMessage::subject: core::option::Option<alloc::string::String>
-pub jmap_chat_federation_types::PeerMessage::thread_root_id: core::option::Option<jmap_types::id::Id>
+pub jmap_chat_federation_types::PeerMessage::thread_root_id: core::option::Option<jmap_chat_types::sender_id::SenderAssignedId>
 pub jmap_chat_federation_types::PeerMessage::topic_id: core::option::Option<alloc::string::String>
 impl jmap_chat_federation_types::PeerMessage
-pub fn jmap_chat_federation_types::PeerMessage::new(jmap_types::id::Id, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<jmap_chat_types::message::BodyType>, jmap_types::id::UTCDate, alloc::vec::Vec<jmap_chat_federation_types::PeerAttachment>) -> Self
+pub fn jmap_chat_federation_types::PeerMessage::new(jmap_chat_types::sender_id::SenderAssignedId, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<jmap_chat_types::message::BodyType>, jmap_types::id::UTCDate, alloc::vec::Vec<jmap_chat_federation_types::PeerAttachment>) -> Self
 impl core::clone::Clone for jmap_chat_federation_types::PeerMessage
 pub fn jmap_chat_federation_types::PeerMessage::clone(&self) -> jmap_chat_federation_types::PeerMessage
 impl core::cmp::PartialEq for jmap_chat_federation_types::PeerMessage
@@ -310,11 +310,11 @@ pub jmap_chat_federation_types::PeerReactionUpdate::action: jmap_chat_federation
 pub jmap_chat_federation_types::PeerReactionUpdate::custom_emoji_id: core::option::Option<jmap_types::id::Id>
 pub jmap_chat_federation_types::PeerReactionUpdate::emoji: alloc::string::String
 pub jmap_chat_federation_types::PeerReactionUpdate::extra: serde_json::map::Map<alloc::string::String, serde_json::value::Value>
-pub jmap_chat_federation_types::PeerReactionUpdate::sender_msg_id: jmap_types::id::Id
-pub jmap_chat_federation_types::PeerReactionUpdate::sender_reaction_id: jmap_types::id::Id
+pub jmap_chat_federation_types::PeerReactionUpdate::sender_msg_id: jmap_chat_types::sender_id::SenderAssignedId
+pub jmap_chat_federation_types::PeerReactionUpdate::sender_reaction_id: jmap_chat_types::sender_id::SenderAssignedId
 pub jmap_chat_federation_types::PeerReactionUpdate::sent_at: jmap_types::id::UTCDate
 impl jmap_chat_federation_types::PeerReactionUpdate
-pub fn jmap_chat_federation_types::PeerReactionUpdate::new(jmap_types::id::Id, jmap_types::id::Id, impl core::convert::Into<alloc::string::String>, jmap_chat_federation_types::ReactionAction, jmap_types::id::UTCDate) -> Self
+pub fn jmap_chat_federation_types::PeerReactionUpdate::new(jmap_chat_types::sender_id::SenderAssignedId, jmap_chat_types::sender_id::SenderAssignedId, impl core::convert::Into<alloc::string::String>, jmap_chat_federation_types::ReactionAction, jmap_types::id::UTCDate) -> Self
 impl core::clone::Clone for jmap_chat_federation_types::PeerReactionUpdate
 pub fn jmap_chat_federation_types::PeerReactionUpdate::clone(&self) -> jmap_chat_federation_types::PeerReactionUpdate
 impl core::cmp::PartialEq for jmap_chat_federation_types::PeerReactionUpdate
@@ -335,9 +335,9 @@ pub jmap_chat_federation_types::PeerReceiptArgs::read_at: core::option::Option<j
 pub jmap_chat_federation_types::PeerReceiptArgs::read_disposition: core::option::Option<jmap_chat_types::message::ReadDisposition>
 pub jmap_chat_federation_types::PeerReceiptArgs::reader_user_id: alloc::string::String
 pub jmap_chat_federation_types::PeerReceiptArgs::recipient_user_id: alloc::string::String
-pub jmap_chat_federation_types::PeerReceiptArgs::sender_msg_id: jmap_types::id::Id
+pub jmap_chat_federation_types::PeerReceiptArgs::sender_msg_id: jmap_chat_types::sender_id::SenderAssignedId
 impl jmap_chat_federation_types::PeerReceiptArgs
-pub fn jmap_chat_federation_types::PeerReceiptArgs::new(jmap_types::id::Id, impl core::convert::Into<alloc::string::String>, jmap_types::id::Id, impl core::convert::Into<alloc::string::String>) -> Self
+pub fn jmap_chat_federation_types::PeerReceiptArgs::new(jmap_types::id::Id, impl core::convert::Into<alloc::string::String>, jmap_chat_types::sender_id::SenderAssignedId, impl core::convert::Into<alloc::string::String>) -> Self
 impl core::clone::Clone for jmap_chat_federation_types::PeerReceiptArgs
 pub fn jmap_chat_federation_types::PeerReceiptArgs::clone(&self) -> jmap_chat_federation_types::PeerReceiptArgs
 impl core::cmp::PartialEq for jmap_chat_federation_types::PeerReceiptArgs
@@ -354,10 +354,10 @@ pub jmap_chat_federation_types::PeerRetractArgs::account_id: jmap_types::id::Id
 pub jmap_chat_federation_types::PeerRetractArgs::chat_id: jmap_types::id::Id
 pub jmap_chat_federation_types::PeerRetractArgs::extra: serde_json::map::Map<alloc::string::String, serde_json::value::Value>
 pub jmap_chat_federation_types::PeerRetractArgs::recipient_user_id: alloc::string::String
-pub jmap_chat_federation_types::PeerRetractArgs::sender_msg_id: jmap_types::id::Id
+pub jmap_chat_federation_types::PeerRetractArgs::sender_msg_id: jmap_chat_types::sender_id::SenderAssignedId
 pub jmap_chat_federation_types::PeerRetractArgs::sender_user_id: alloc::string::String
 impl jmap_chat_federation_types::PeerRetractArgs
-pub fn jmap_chat_federation_types::PeerRetractArgs::new(jmap_types::id::Id, impl core::convert::Into<alloc::string::String>, jmap_types::id::Id, impl core::convert::Into<alloc::string::String>, jmap_types::id::Id) -> Self
+pub fn jmap_chat_federation_types::PeerRetractArgs::new(jmap_types::id::Id, impl core::convert::Into<alloc::string::String>, jmap_types::id::Id, impl core::convert::Into<alloc::string::String>, jmap_chat_types::sender_id::SenderAssignedId) -> Self
 impl core::clone::Clone for jmap_chat_federation_types::PeerRetractArgs
 pub fn jmap_chat_federation_types::PeerRetractArgs::clone(&self) -> jmap_chat_federation_types::PeerRetractArgs
 impl core::cmp::PartialEq for jmap_chat_federation_types::PeerRetractArgs

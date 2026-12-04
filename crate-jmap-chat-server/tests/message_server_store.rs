@@ -70,7 +70,7 @@ fn fanout(
     move |id: &Id| {
         Message::new(
             id.clone(),
-            Id::from(sender_msg_id),
+            jmap_chat_types::SenderAssignedId::new(sender_msg_id).expect("valid"),
             Id::from(HUB),
             Id::from(chat_id),
             body,
@@ -116,7 +116,7 @@ async fn store(
         &(),
         &Id::from(ACCOUNT_ID),
         &Id::from(chat_id),
-        &Id::from(sender_msg_id),
+        &jmap_chat_types::SenderAssignedId::new(sender_msg_id).expect("valid"),
         fanout(chat_id, sender_msg_id, body),
     )
     .await
@@ -137,7 +137,7 @@ async fn stored_keys_are_the_checked_keys() {
         &(),
         &Id::from(ACCOUNT_ID),
         &Id::from("g"),
-        &Id::from(SMID),
+        &jmap_chat_types::SenderAssignedId::from(Id::from(SMID)),
         fanout("other-chat", "other-smid", "AAEC"),
     )
     .await
@@ -253,7 +253,7 @@ async fn lookup_by_chat_and_sender_msg_id() {
         panic!("first store must not be a duplicate");
     };
     let account = Id::from(ACCOUNT_ID);
-    let smid = Id::from(SMID);
+    let smid = jmap_chat_types::SenderAssignedId::from(Id::from(SMID));
 
     let found = find_message_by_sender_msg_id(&backend, &(), &account, &Id::from("g"), &smid)
         .await

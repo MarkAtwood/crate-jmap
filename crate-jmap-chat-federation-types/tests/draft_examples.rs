@@ -113,7 +113,7 @@ fn deliver_reaction_update() {
 
     let r: PeerDeliverResponse = response(DELIVER_REACTION_RESPONSE, "Peer/deliver", "a4k8");
     assert!(r.extra.is_empty());
-    assert_eq!(r.received_msg_id, reaction.sender_msg_id);
+    assert_eq!(r.received_msg_id.as_ref(), reaction.sender_msg_id.as_str());
 }
 
 /// fed L699-L730: Bob read the message.

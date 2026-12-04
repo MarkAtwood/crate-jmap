@@ -188,7 +188,7 @@ async fn lifecycle_callbacks_default_to_no_op() {
     let event = OutboundEvent::NewMessage {
         chat_id: Id::from(CHAT_ID),
         message_id: Id::from(MESSAGE_ID),
-        sender_msg_id: Id::from(MESSAGE_ID),
+        sender_msg_id: Id::from(MESSAGE_ID).into(),
     };
     b.on_outbound_event(&(), &a, &event).await;
 }

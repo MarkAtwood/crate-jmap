@@ -154,12 +154,17 @@ fn deliver_reaction_update() {
     assert!(serde_json::from_value::<ReactionAction>(json!("toggle")).is_err());
 }
 
+/// A sender-assigned id from a literal.
+fn smid(s: &str) -> jmap_chat_types::SenderAssignedId {
+    jmap_chat_types::SenderAssignedId::new(s).expect("valid sender-assigned id")
+}
+
 /// L322: "Exactly one of `message`, `edit`, or `reactionUpdate` MUST be
 /// present in a given request." Each constructor emits exactly one.
 #[test]
 fn deliver_constructors_emit_one_payload() {
     let msg = PeerMessage::new(
-        "M1".into(),
+        smid("M1"),
         "x",
         "text/plain",
         "2026-10-20T10:00:00Z".into(),
@@ -185,12 +190,7 @@ fn deliver_constructors_emit_one_payload() {
         })
     );
 
-    let edit = PeerEdit::new(
-        "M1".into(),
-        "y",
-        "text/plain",
-        "2026-10-20T10:01:00Z".into(),
-    );
+    let edit = PeerEdit::new(smid("M1"), "y", "text/plain", "2026-10-20T10:01:00Z".into());
     let args = PeerDeliverArgs::new_edit(
         "A1".into(),
         "b@b.example",
@@ -204,8 +204,8 @@ fn deliver_constructors_emit_one_payload() {
     assert!(wire.get("message").is_none() && wire.get("reactionUpdate").is_none());
 
     let update = PeerReactionUpdate::new(
-        "M1".into(),
-        "R1".into(),
+        smid("M1"),
+        smid("R1"),
         "party",
         ReactionAction::Add,
         "2026-10-20T10:02:00Z".into(),

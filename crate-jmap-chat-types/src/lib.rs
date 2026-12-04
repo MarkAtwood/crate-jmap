@@ -26,12 +26,12 @@
 //! Set optional fields after construction:
 //!
 //! ```rust
-//! use jmap_chat_types::Message;
+//! use jmap_chat_types::{Message, SenderAssignedId};
 //! use jmap_types::{Id, UTCDate};
 //! use jmap_chat_types::DeliveryState;
 //!
 //! let mut msg = Message::new(
-//!     Id::from("msg-1"), Id::from("msg-1"),
+//!     Id::from("msg-1"), SenderAssignedId::from(Id::from("msg-1")),
 //!     Id::from("account-1"), Id::from("chat-1"),
 //!     "hello", "text/plain",
 //!     UTCDate::from("2026-01-01T00:00:00Z"),
@@ -153,6 +153,7 @@ mod push;
 mod query;
 mod report;
 mod rich;
+mod sender_id;
 mod space;
 mod space_set;
 mod tasks;
@@ -212,6 +213,7 @@ pub use query::{
 };
 pub use report::{AbuseReason, ReportAbuseRequest, ReportAbuseResponse, ReportStatus};
 pub use rich::{RichBody, Span, SpanType};
+pub use sender_id::{SENDER_ASSIGNED_ID_MAX_OCTETS, SenderAssignedId, SenderAssignedIdError};
 pub use space::{Category, ChatPermission, Space, SpaceBan, SpaceInvite, SpaceMember, SpaceRole};
 pub use space_set::{
     CategoryCreate, CategoryPatch, ChannelCreate, ChannelPatch, MemberCreate, MemberPatch,

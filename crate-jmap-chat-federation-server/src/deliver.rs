@@ -22,6 +22,7 @@ use jmap_chat_server::message::{
 };
 use jmap_chat_server::{ChatBackend, ChatLimits, resolve_channel_permissions};
 use jmap_chat_types::CHAT_CAP_TASK;
+use jmap_chat_types::SenderAssignedId;
 use jmap_chat_types::{
     BROADCAST_MENTION_SCOPES, BroadcastMention, Chat, ChatContact, ChatKind, ChatPermission,
     ChatTypingEvent, DeliveryState, Mention, Message, MessageAction, Space, SpaceBan,
@@ -1060,7 +1061,11 @@ impl<'a, B: FederationBackend> Commit<'a, B> {
 
     /// The Message in `chat_id` whose `senderMsgId` is `sender_msg_id`,
     /// if one is stored.
-    async fn find(&self, chat_id: &Id, sender_msg_id: &Id) -> Result<Option<Message>, JmapError> {
+    async fn find(
+        &self,
+        chat_id: &Id,
+        sender_msg_id: &SenderAssignedId,
+    ) -> Result<Option<Message>, JmapError> {
         find_message_by_sender_msg_id(
             self.backend,
             self.caller,
@@ -1415,7 +1420,7 @@ async fn deliver_message<B: FederationBackend>(
 async fn target_message<B: FederationBackend>(
     ctx: &Commit<'_, B>,
     target: &Target,
-    sender_msg_id: &Id,
+    sender_msg_id: &SenderAssignedId,
 ) -> Result<Message, JmapError> {
     let not_found = || JmapError::invalid_arguments("no message with this senderMsgId in the chat");
     let chat = target.chat.as_ref().ok_or_else(not_found)?;
@@ -1524,7 +1529,7 @@ async fn deliver_reaction<B: FederationBackend>(
 
     ctx.chat(target, sender_id).await?;
     let mut patch = Map::new();
-    patch.insert(format!("reactions/{}", r.sender_reaction_id), value);
+    patch.insert(r.sender_reaction_id.reaction_patch_key(), value);
     ctx.backend
         .update_object::<Message>(
             ctx.caller,

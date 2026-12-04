@@ -1011,17 +1011,26 @@ async fn message_update_reaction_remove_emits_null_patch_value() {
 }
 
 /// `Message/set` update with a reaction whose `sender_reaction_id`
-/// contains a JSON Pointer special character (`/` or `~` per RFC 6901)
-/// must short-circuit client-side (message.rs:252-258, 270-276).
+/// contains the JSON Pointer special characters `/` and `~`: the id is an
+/// opaque string (draft-atwood-jmap-chat-00 §Reaction, jmap-chat-spec
+/// 0283c3e), so the client escapes them in the patch key as RFC 6901 §3
+/// requires (`~` → `~0`, `/` → `~1`) instead of refusing it.
 #[tokio::test]
-async fn message_update_reaction_id_with_json_pointer_chars_rejected() {
+async fn message_update_reaction_id_with_json_pointer_chars_is_escaped() {
     let server = MockServer::start().await;
-    let sc = helpers::make_client(&server);
+    let resp_body = set_update_response(
+        "Message/set",
+        MESSAGE_STATE_OLD,
+        MESSAGE_STATE_NEW,
+        TEST_MESSAGE_ID,
+    );
+    mock_jmap_post(&server, resp_body).await;
 
+    let sc = helpers::make_client(&server);
     let msg_id = Id::from(TEST_MESSAGE_ID);
     let sent_at = UTCDate::from(TEST_UTC_DATE);
     let changes = [jmap_chat_client::ReactionChange::Add {
-        sender_reaction_id: "bad/id",
+        sender_reaction_id: "bad/id~x",
         emoji: "👍",
         sent_at: &sent_at,
     }];
@@ -1029,28 +1038,50 @@ async fn message_update_reaction_id_with_json_pointer_chars_rejected() {
         reaction_changes: Some(&changes),
         ..Default::default()
     };
-    let err = sc
+    let _ = sc
         .message_update(&msg_id, &patch, None)
         .await
-        .expect_err("message_update must reject JSON Pointer special chars");
-    match err {
-        jmap_base_client::ClientError::InvalidArgument(msg) => {
-            assert!(
-                msg.contains("RFC 6901"),
-                "error message must cite RFC 6901: got {msg:?}"
-            );
-        }
-        other => panic!("expected InvalidArgument, got {other:?}"),
-    }
+        .expect("message_update: must succeed");
 
+    let args = recorded_args(&server).await;
+    let patch_obj = &args["update"][TEST_MESSAGE_ID];
+    assert_eq!(
+        patch_obj["reactions/bad~1id~0x"],
+        json!({ "emoji": "👍", "sentAt": TEST_UTC_DATE }),
+        "{patch_obj}"
+    );
+}
+
+/// A `sender_reaction_id` that is empty or longer than 255 octets is
+/// outside §Reaction's bounds and short-circuits client-side.
+#[tokio::test]
+async fn message_update_reaction_id_out_of_bounds_rejected() {
+    let server = MockServer::start().await;
+    let sc = helpers::make_client(&server);
+    let msg_id = Id::from(TEST_MESSAGE_ID);
+    let long = "a".repeat(256);
+    for id in ["", long.as_str()] {
+        let changes = [jmap_chat_client::ReactionChange::Remove {
+            sender_reaction_id: id,
+        }];
+        let patch = jmap_chat_client::MessagePatch {
+            reaction_changes: Some(&changes),
+            ..Default::default()
+        };
+        let err = sc
+            .message_update(&msg_id, &patch, None)
+            .await
+            .expect_err("message_update must reject an out-of-bounds id");
+        assert!(
+            matches!(err, jmap_base_client::ClientError::InvalidArgument(_)),
+            "expected InvalidArgument, got {err:?}"
+        );
+    }
     let reqs = server
         .received_requests()
         .await
         .expect("recorded_requests must succeed");
-    assert!(
-        reqs.is_empty(),
-        "no HTTP request must be sent when reaction id contains forbidden chars"
-    );
+    assert!(reqs.is_empty(), "no HTTP request must be sent");
 }
 
 /// `Message/set` destroy must thread non-empty `ids` to the wire

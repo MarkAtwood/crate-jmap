@@ -777,7 +777,7 @@ mod tests {
     fn message_properties_are_classified() {
         let obj = crate::Message {
             id: Id::from("m1"),
-            sender_msg_id: Id::from("x1"),
+            sender_msg_id: crate::SenderAssignedId::new("x1").expect("valid"),
             sender_id: Id::from("a1"),
             sender_device_id: Some(Id::from("d1")),
             sender_trust: Some(de(json!("verified"))),

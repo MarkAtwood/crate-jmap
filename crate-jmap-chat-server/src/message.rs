@@ -1164,7 +1164,7 @@ pub async fn find_message_by_sender_msg_id<B: ChatBackend>(
     caller: &B::CallerCtx,
     account_id: &Id,
     chat_id: &Id,
-    sender_msg_id: &Id,
+    sender_msg_id: &jmap_chat_types::SenderAssignedId,
 ) -> Result<Option<Message>, B::Error> {
     let (messages, _) = backend
         .get_objects::<Message>(caller, account_id, None, None)
@@ -1224,7 +1224,7 @@ pub async fn store_server_message<B, F>(
     caller: &B::CallerCtx,
     account_id: &Id,
     chat_id: &Id,
-    sender_msg_id: &Id,
+    sender_msg_id: &jmap_chat_types::SenderAssignedId,
     build: F,
 ) -> Result<StoreOutcome, BackendSetError<B::Error>>
 where
@@ -1559,7 +1559,7 @@ async fn message_builder<B: ChatBackend>(
     Ok(move |id: &Id| {
         let mut msg = Message::new(
             id.clone(),
-            id.clone(),
+            jmap_chat_types::SenderAssignedId::from(id.clone()),
             sender_id,
             fields.chat_id,
             fields.body,
@@ -2489,9 +2489,11 @@ fn augment_patch(patch_val: Value, deletes_for_all: bool) -> (Value, bool) {
 /// The backend applies these paths into the stored
 /// `reactions` map. Before forwarding, the handler:
 ///
-/// 1. Rejects `reactions/{id}` keys containing `/` or `~`
-///    (RFC 6901 escape characters — the chat-client also
-///    rejects them; this is defense-in-depth).
+/// 1. Decodes the key's `senderReactionId` as an RFC 6901 reference
+///    token (`~1` is `/`, `~0` is `~`, as RFC 8620 §5.3 has a client
+///    escape them), and rejects a key that goes deeper than the
+///    reaction, an invalid escape, or an id outside the 1 to 255 octets
+///    of draft-atwood-jmap-chat-00 §Reaction, as `invalidPatch`.
 /// 2. Rejects non-null non-object values as `invalidPatch`.
 /// 3. Pre-fetches the Message and rejects with `forbidden`
 ///    if the patched key targets an existing reaction whose
@@ -2519,9 +2521,9 @@ fn reaction_events(
     // Inspect the stored Message's existing reactions.
     let mut forbidden: Vec<String> = Vec::new();
     for (raw_key, suffix) in &decoded {
-        let existing = stored.reactions.get(suffix);
+        let existing = stored.reactions.get(suffix.as_str());
         if existing.is_some_and(|r| r.sender_id != *account_id) {
-            forbidden.push(suffix.clone());
+            forbidden.push(suffix.as_str().to_owned());
         }
         // A null on a key with no stored reaction
         // removes nothing, so nothing propagates.
@@ -2568,9 +2570,12 @@ fn reaction_events(
 }
 
 /// The `reactions/{id}` pointer keys of an augmented `Message/set` update
-/// patch as `(key, senderReactionId)`, each checked for its suffix and
-/// value shape, or the `invalidPatch` description of the first bad one.
-fn decode_reaction_keys(augmented: &Value) -> Result<Vec<(String, String)>, String> {
+/// patch as `(key, senderReactionId)`, the id decoded from its RFC 6901
+/// escapes, each checked for its suffix and value shape, or the
+/// `invalidPatch` description of the first bad one.
+fn decode_reaction_keys(
+    augmented: &Value,
+) -> Result<Vec<(String, jmap_chat_types::SenderAssignedId)>, String> {
     let reaction_pointer_keys: Vec<String> = augmented
         .as_object()
         .map(|obj| {
@@ -2593,11 +2598,13 @@ fn decode_reaction_keys(augmented: &Value) -> Result<Vec<(String, String)>, Stri
         .iter()
         .map(|raw_key| {
             let suffix = &raw_key["reactions/".len()..];
-            if suffix.is_empty() || suffix.contains('/') || suffix.contains('~') {
-                return Err(format!(
-                    "reactions/{{id}} pointer key {raw_key:?} has empty or forbidden suffix; '/' and '~' are reserved by RFC 6901",
-                ));
-            }
+            let id = decode_reaction_id(suffix).ok_or_else(|| {
+                format!(
+                    "reactions/{{id}} pointer key {raw_key:?} does not name one senderReactionId: \
+                     it must be 1 to 255 octets once its RFC 6901 escapes (~0, ~1) are decoded, \
+                     with no unescaped '/'",
+                )
+            })?;
             let val = augmented.get(raw_key).unwrap_or(&Value::Null);
             if !val.is_null() {
                 let ok = val.as_object().is_some_and(|m| {
@@ -2611,9 +2618,28 @@ fn decode_reaction_keys(augmented: &Value) -> Result<Vec<(String, String)>, Stri
                     ));
                 }
             }
-            Ok((raw_key.clone(), suffix.to_owned()))
+            Ok((raw_key.clone(), id))
         })
         .collect()
+}
+
+/// The `senderReactionId` a `reactions/` patch key's `suffix` names: one
+/// RFC 6901 reference token with `~1` decoded to `/` and then `~0` to `~`
+/// (RFC 6901 §4), which must be a valid
+/// [`SenderAssignedId`](jmap_chat_types::SenderAssignedId). `None` for a
+/// suffix with an unescaped `/` (a path into the reaction), a `~` not
+/// followed by `0` or `1`, or an id outside its bounds.
+fn decode_reaction_id(suffix: &str) -> Option<jmap_chat_types::SenderAssignedId> {
+    if suffix.contains('/') {
+        return None;
+    }
+    let mut chars = suffix.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '~' && !matches!(chars.next(), Some('0' | '1')) {
+            return None;
+        }
+    }
+    jmap_chat_types::SenderAssignedId::new(suffix.replace("~1", "/").replace("~0", "~")).ok()
 }
 
 /// The [`SetError`] value when an edit of `stored` keeps or adds a broadcast

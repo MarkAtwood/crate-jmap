@@ -35,7 +35,7 @@ fn contacts() -> Vec<ChatContact> {
         .collect()
 }
 
-async fn reference(fed: &Fed, local_id: Option<&str>) -> Option<Id> {
+async fn reference(fed: &Fed, local_id: Option<&str>) -> Option<jmap_chat_types::SenderAssignedId> {
     outbound_reference(
         &fed.chat,
         &(),
@@ -58,7 +58,7 @@ async fn owner_composed_reference_is_its_id() {
     );
     assert_eq!(
         reference(&fed, Some("m-own")).await,
-        Some(Id::from("m-own"))
+        Some(Id::from("m-own").into())
     );
 }
 
@@ -81,7 +81,7 @@ async fn received_reference_translates_to_sender_msg_id() {
     );
     assert_eq!(
         reference(&fed, Some("local-7")).await,
-        Some(Id::from("01J00000000000000000000PEER"))
+        Some(Id::from("01J00000000000000000000PEER").into())
     );
 }
 

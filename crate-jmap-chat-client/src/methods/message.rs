@@ -20,27 +20,21 @@ use super::{
     QueryChangesResponse, QueryResponse, ReactionChange, SetResponse,
 };
 
-/// Reject a `sender_reaction_id` that is empty or contains RFC 6901
-/// JSON Pointer special characters (`/` or `~`).
+/// The `Message/set` patch key for `sender_reaction_id`:
+/// `reactions/<id>` with `~` and `/` escaped as RFC 6901 requires
+/// (draft-atwood-jmap-chat-00 §Adding and Removing Reactions), or
+/// `InvalidArgument` for an id outside the 1 to 255 octets of §Reaction.
 ///
 /// Shared by both `ReactionChange::Add` and `ReactionChange::Remove`
-/// arms of `message_update`; see the rustdoc on
-/// [`ReactionChange`] for the underlying
-/// JSON-Pointer construction rule.
-fn validate_sender_reaction_id(id: &str) -> Result<(), jmap_base_client::ClientError> {
-    if id.is_empty() {
-        return Err(jmap_base_client::ClientError::InvalidArgument(
-            "message_update: sender_reaction_id may not be empty".into(),
-        ));
-    }
-    if id.contains('/') || id.contains('~') {
-        return Err(jmap_base_client::ClientError::InvalidArgument(
-            "message_update: sender_reaction_id must not contain '/' or '~' \
-             (RFC 6901 JSON Pointer special characters)"
-                .into(),
-        ));
-    }
-    Ok(())
+/// arms of `message_update`.
+fn reaction_patch_key(id: &str) -> Result<String, jmap_base_client::ClientError> {
+    jmap_chat_types::SenderAssignedId::new(id)
+        .map(|id| id.reaction_patch_key())
+        .map_err(|e| {
+            jmap_base_client::ClientError::InvalidArgument(format!(
+                "message_update: sender_reaction_id: {e}"
+            ))
+        })
 }
 
 impl super::SessionClient {
@@ -330,11 +324,9 @@ impl super::SessionClient {
     /// # Errors
     ///
     /// - [`ClientError::InvalidArgument`](jmap_base_client::ClientError::InvalidArgument)
-    ///   if any [`ReactionChange`] entry carries an empty
-    ///   `sender_reaction_id`, or one containing `/` or `~`
-    ///   (RFC 6901 JSON Pointer reserved characters that would
-    ///   misinterpret the patch path), or if `read_disposition` is set
-    ///   without `read_at`.
+    ///   if any [`ReactionChange`] entry carries a `sender_reaction_id`
+    ///   that is empty or longer than 255 octets, or if
+    ///   `read_disposition` is set without `read_at`.
     /// - [`ClientError::Serialize`](jmap_base_client::ClientError::Serialize)
     ///   if serializing a caller-supplied value fails.
     /// - [`ClientError::InvalidSession`](jmap_base_client::ClientError::InvalidSession)
@@ -395,16 +387,14 @@ impl super::SessionClient {
                     emoji,
                     sent_at,
                 } => {
-                    validate_sender_reaction_id(sender_reaction_id)?;
                     patch_map.insert(
-                        format!("reactions/{sender_reaction_id}"),
+                        reaction_patch_key(sender_reaction_id)?,
                         serde_json::json!({"emoji": emoji, "sentAt": sent_at.as_ref()}),
                     );
                 }
                 ReactionChange::Remove { sender_reaction_id } => {
-                    validate_sender_reaction_id(sender_reaction_id)?;
                     patch_map.insert(
-                        format!("reactions/{sender_reaction_id}"),
+                        reaction_patch_key(sender_reaction_id)?,
                         serde_json::Value::Null,
                     );
                 }

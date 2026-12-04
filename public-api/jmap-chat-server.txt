@@ -164,13 +164,13 @@ pub fn jmap_chat_server::message::StoreOutcome::fmt(&self, &mut core::fmt::Forma
 impl core::marker::StructuralPartialEq for jmap_chat_server::message::StoreOutcome
 pub const jmap_chat_server::message::ENCRYPTED_BODY_TYPES: &[&str]
 pub const jmap_chat_server::message::SUPPORTED_BODY_TYPES: &[&str]
-pub async fn jmap_chat_server::message::find_message_by_sender_msg_id<B: jmap_chat_server::ChatBackend>(&B, &<B as jmap_server::backend::JmapAccounts>::CallerCtx, &jmap_types::id::Id, &jmap_types::id::Id, &jmap_types::id::Id) -> core::result::Result<core::option::Option<jmap_chat_types::message::Message>, <B as jmap_server::backend::JmapAccounts>::Error>
+pub async fn jmap_chat_server::message::find_message_by_sender_msg_id<B: jmap_chat_server::ChatBackend>(&B, &<B as jmap_server::backend::JmapAccounts>::CallerCtx, &jmap_types::id::Id, &jmap_types::id::Id, &jmap_chat_types::sender_id::SenderAssignedId) -> core::result::Result<core::option::Option<jmap_chat_types::message::Message>, <B as jmap_server::backend::JmapAccounts>::Error>
 pub async fn jmap_chat_server::message::handle_message_changes<B: jmap_chat_server::ChatBackend>(&B, &<B as jmap_server::backend::JmapAccounts>::CallerCtx, serde_json::value::Value, &[alloc::string::String]) -> core::result::Result<jmap_server::HandlerOutput, jmap_types::error::JmapError>
 pub async fn jmap_chat_server::message::handle_message_get<B: jmap_chat_server::ChatBackend>(&B, &<B as jmap_server::backend::JmapAccounts>::CallerCtx, serde_json::value::Value, &[alloc::string::String]) -> core::result::Result<jmap_server::HandlerOutput, jmap_types::error::JmapError>
 pub async fn jmap_chat_server::message::handle_message_query<B: jmap_chat_server::ChatBackend>(&B, &<B as jmap_server::backend::JmapAccounts>::CallerCtx, serde_json::value::Value, &[alloc::string::String]) -> core::result::Result<jmap_server::HandlerOutput, jmap_types::error::JmapError>
 pub async fn jmap_chat_server::message::handle_message_query_changes<B: jmap_chat_server::ChatBackend>(&B, &<B as jmap_server::backend::JmapAccounts>::CallerCtx, serde_json::value::Value, &[alloc::string::String]) -> core::result::Result<jmap_server::HandlerOutput, jmap_types::error::JmapError>
 pub async fn jmap_chat_server::message::handle_message_set<B: jmap_chat_server::ChatBackend>(&B, &<B as jmap_server::backend::JmapAccounts>::CallerCtx, &alloc::collections::btree::map::BTreeMap<jmap_types::id::Id, jmap_types::id::Id>, serde_json::value::Value, &[alloc::string::String]) -> core::result::Result<jmap_server::HandlerOutput, jmap_types::error::JmapError>
-pub async fn jmap_chat_server::message::store_server_message<B, F>(&B, &<B as jmap_server::backend::JmapAccounts>::CallerCtx, &jmap_types::id::Id, &jmap_types::id::Id, &jmap_types::id::Id, F) -> core::result::Result<jmap_chat_server::message::StoreOutcome, jmap_server::backend::BackendSetError<<B as jmap_server::backend::JmapAccounts>::Error>> where B: jmap_chat_server::ChatBackend, F: core::ops::function::FnOnce(&jmap_types::id::Id) -> jmap_chat_types::message::Message + core::marker::Send
+pub async fn jmap_chat_server::message::store_server_message<B, F>(&B, &<B as jmap_server::backend::JmapAccounts>::CallerCtx, &jmap_types::id::Id, &jmap_types::id::Id, &jmap_chat_types::sender_id::SenderAssignedId, F) -> core::result::Result<jmap_chat_server::message::StoreOutcome, jmap_server::backend::BackendSetError<<B as jmap_server::backend::JmapAccounts>::Error>> where B: jmap_chat_server::ChatBackend, F: core::ops::function::FnOnce(&jmap_types::id::Id) -> jmap_chat_types::message::Message + core::marker::Send
 pub mod jmap_chat_server::testkit
 pub trait jmap_chat_server::testkit::ConformanceBackend: jmap_chat_server::ChatBackend
 pub fn jmap_chat_server::testkit::ConformanceBackend::add_account(&self, &jmap_types::id::Id, &str) -> impl core::future::future::Future<Output = ()> + core::marker::Send
@@ -404,7 +404,7 @@ impl core::marker::StructuralPartialEq for jmap_chat_server::InviteJoinRefusal
 pub jmap_chat_server::OutboundEvent::Edit
 pub jmap_chat_server::OutboundEvent::Edit::chat_id: jmap_types::id::Id
 pub jmap_chat_server::OutboundEvent::Edit::message_id: jmap_types::id::Id
-pub jmap_chat_server::OutboundEvent::Edit::sender_msg_id: jmap_types::id::Id
+pub jmap_chat_server::OutboundEvent::Edit::sender_msg_id: jmap_chat_types::sender_id::SenderAssignedId
 pub jmap_chat_server::OutboundEvent::GroupUpdate
 pub jmap_chat_server::OutboundEvent::GroupUpdate::action: jmap_chat_server::GroupUpdateAction
 pub jmap_chat_server::OutboundEvent::GroupUpdate::chat_id: jmap_types::id::Id
@@ -412,25 +412,25 @@ pub jmap_chat_server::OutboundEvent::GroupUpdate::recipients: alloc::vec::Vec<jm
 pub jmap_chat_server::OutboundEvent::NewMessage
 pub jmap_chat_server::OutboundEvent::NewMessage::chat_id: jmap_types::id::Id
 pub jmap_chat_server::OutboundEvent::NewMessage::message_id: jmap_types::id::Id
-pub jmap_chat_server::OutboundEvent::NewMessage::sender_msg_id: jmap_types::id::Id
+pub jmap_chat_server::OutboundEvent::NewMessage::sender_msg_id: jmap_chat_types::sender_id::SenderAssignedId
 pub jmap_chat_server::OutboundEvent::Presence
 pub jmap_chat_server::OutboundEvent::ReactionUpdate
 pub jmap_chat_server::OutboundEvent::ReactionUpdate::action: jmap_chat_server::ReactionAction
 pub jmap_chat_server::OutboundEvent::ReactionUpdate::chat_id: jmap_types::id::Id
 pub jmap_chat_server::OutboundEvent::ReactionUpdate::message_id: jmap_types::id::Id
-pub jmap_chat_server::OutboundEvent::ReactionUpdate::sender_msg_id: jmap_types::id::Id
-pub jmap_chat_server::OutboundEvent::ReactionUpdate::sender_reaction_id: alloc::string::String
+pub jmap_chat_server::OutboundEvent::ReactionUpdate::sender_msg_id: jmap_chat_types::sender_id::SenderAssignedId
+pub jmap_chat_server::OutboundEvent::ReactionUpdate::sender_reaction_id: jmap_chat_types::sender_id::SenderAssignedId
 pub jmap_chat_server::OutboundEvent::Receipt
 pub jmap_chat_server::OutboundEvent::Receipt::chat_id: jmap_types::id::Id
 pub jmap_chat_server::OutboundEvent::Receipt::message_id: jmap_types::id::Id
 pub jmap_chat_server::OutboundEvent::Receipt::read_at: jmap_types::id::UTCDate
 pub jmap_chat_server::OutboundEvent::Receipt::read_disposition: core::option::Option<jmap_chat_types::message::ReadDisposition>
 pub jmap_chat_server::OutboundEvent::Receipt::sender_id: jmap_types::id::Id
-pub jmap_chat_server::OutboundEvent::Receipt::sender_msg_id: jmap_types::id::Id
+pub jmap_chat_server::OutboundEvent::Receipt::sender_msg_id: jmap_chat_types::sender_id::SenderAssignedId
 pub jmap_chat_server::OutboundEvent::Retract
 pub jmap_chat_server::OutboundEvent::Retract::chat_id: jmap_types::id::Id
 pub jmap_chat_server::OutboundEvent::Retract::message_id: jmap_types::id::Id
-pub jmap_chat_server::OutboundEvent::Retract::sender_msg_id: jmap_types::id::Id
+pub jmap_chat_server::OutboundEvent::Retract::sender_msg_id: jmap_chat_types::sender_id::SenderAssignedId
 pub jmap_chat_server::OutboundEvent::Typing
 pub jmap_chat_server::OutboundEvent::Typing::chat_id: jmap_types::id::Id
 pub jmap_chat_server::OutboundEvent::Typing::typing: bool

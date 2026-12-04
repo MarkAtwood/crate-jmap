@@ -67,7 +67,10 @@ async fn owner_composed_sender_msg_id_equals_id() {
     let second = create_m1(&backend).await;
     for created in [&first, &second] {
         assert_eq!(created["senderMsgId"], created["id"], "{created}");
-        let smid = Id::from(created["senderMsgId"].as_str().expect("senderMsgId"));
+        let smid = jmap_chat_types::SenderAssignedId::new(
+            created["senderMsgId"].as_str().expect("senderMsgId"),
+        )
+        .expect("valid");
         let found = find_message_by_sender_msg_id(
             &backend,
             &(),
@@ -86,7 +89,7 @@ async fn owner_composed_sender_msg_id_equals_id() {
         &(),
         &Id::from(ACCOUNT_ID),
         &Id::from("g"),
-        &Id::from("m1"),
+        &jmap_chat_types::SenderAssignedId::from(Id::from("m1")),
     )
     .await
     .expect("lookup");

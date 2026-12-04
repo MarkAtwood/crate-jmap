@@ -3709,9 +3709,9 @@ async fn message_set_update_reaction_modify_others_rejected_forbidden() {
     assert_eq!(resp["notUpdated"]["m1"]["type"], "forbidden");
 }
 
-/// Oracle: a `reactions/{id}` key containing `/` or `~` is rejected
-/// with `invalidPatch`. RFC 6901 reserves these as JSON Pointer
-/// escape characters; the chat-client also rejects them.
+/// Oracle: a `reactions/{id}` key with an unescaped `/` goes deeper than
+/// one `senderReactionId` and is rejected with `invalidPatch`; a `/` in
+/// the id is sent escaped as `~1` (RFC 6901, jmap-chat-spec 0283c3e).
 #[tokio::test]
 async fn message_set_update_reaction_pointer_with_slash_rejected() {
     let backend = common::account_backend();

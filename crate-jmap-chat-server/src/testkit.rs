@@ -2503,7 +2503,7 @@ mod message_atomic {
             vec![OutboundEvent::NewMessage {
                 chat_id: Id::from("g1"),
                 message_id: Id::from(id.as_str()),
-                sender_msg_id: Id::from(id.as_str()),
+                sender_msg_id: jmap_chat_types::SenderAssignedId::from(Id::from(id.as_str())),
             }]
         );
     }
@@ -3852,7 +3852,7 @@ mod read_position {
         // `Message/set` does.
         let mut sent = Vec::new();
         for n in 0..5 {
-            let smid = Id::from(format!("smid-{n}"));
+            let smid = jmap_chat_types::SenderAssignedId::from(Id::from(format!("smid-{n}")));
             let outcome = store_server_message(
                 &backend,
                 &owner(&backend),
@@ -3862,7 +3862,7 @@ mod read_position {
                 |id: &Id| {
                     Message::new(
                         id.clone(),
-                        Id::from("unused"),
+                        jmap_chat_types::SenderAssignedId::from(Id::from("unused")),
                         Id::from(OTHER_SENDER),
                         Id::from("unused"),
                         "hi",

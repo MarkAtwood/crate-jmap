@@ -88,7 +88,7 @@ async fn event_limit_keeps_the_newest_and_drains_are_public() {
     let event = jmap_chat_server::OutboundEvent::NewMessage {
         chat_id: Id::from("c"),
         message_id: Id::from("m"),
-        sender_msg_id: Id::from("m"),
+        sender_msg_id: Id::from("m").into(),
     };
     backend.on_outbound_event(&(), &account, &event).await;
     assert!(backend.drain_outbound_events().is_empty());
