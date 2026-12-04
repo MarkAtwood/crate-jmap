@@ -382,6 +382,19 @@ impl serde_core::ser::Serialize for jmap_chat_mimi_types::MimiCapability
 pub fn jmap_chat_mimi_types::MimiCapability::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
 impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_mimi_types::MimiCapability
 pub fn jmap_chat_mimi_types::MimiCapability::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub struct jmap_chat_mimi_types::ReasonCodeError
+impl core::clone::Clone for jmap_chat_mimi_types::ReasonCodeError
+pub fn jmap_chat_mimi_types::ReasonCodeError::clone(&self) -> jmap_chat_mimi_types::ReasonCodeError
+impl core::cmp::Eq for jmap_chat_mimi_types::ReasonCodeError
+impl core::cmp::PartialEq for jmap_chat_mimi_types::ReasonCodeError
+pub fn jmap_chat_mimi_types::ReasonCodeError::eq(&self, &jmap_chat_mimi_types::ReasonCodeError) -> bool
+impl core::error::Error for jmap_chat_mimi_types::ReasonCodeError
+impl core::fmt::Debug for jmap_chat_mimi_types::ReasonCodeError
+pub fn jmap_chat_mimi_types::ReasonCodeError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for jmap_chat_mimi_types::ReasonCodeError
+pub fn jmap_chat_mimi_types::ReasonCodeError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for jmap_chat_mimi_types::ReasonCodeError
+impl core::marker::StructuralPartialEq for jmap_chat_mimi_types::ReasonCodeError
 pub struct jmap_chat_mimi_types::RefKey(_)
 impl jmap_chat_mimi_types::RefKey
 pub fn jmap_chat_mimi_types::RefKey::as_str(&self) -> &str
@@ -570,14 +583,20 @@ impl serde_core::ser::Serialize for jmap_chat_mimi_types::RoomUpdateResponse
 pub fn jmap_chat_mimi_types::RoomUpdateResponse::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
 impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_mimi_types::RoomUpdateResponse
 pub fn jmap_chat_mimi_types::RoomUpdateResponse::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+pub const jmap_chat_mimi_types::HUB_STATUS_ARGUMENT: &str
 pub const jmap_chat_mimi_types::JMAP_CHAT_MIMI_URI: &str
 pub const jmap_chat_mimi_types::MIMI_FANOUT_BODY_TYPE: &str
 pub const jmap_chat_mimi_types::MLS_MESSAGE_BODY_TYPE: &str
+pub const jmap_chat_mimi_types::REASON_CODE_ARGUMENT: &str
+pub const jmap_chat_mimi_types::STATUS_REFUSED_NOT_ALLOWED: &str
+pub const jmap_chat_mimi_types::STATUS_REFUSED_UNVERIFIED_MESSAGE: &str
 pub fn jmap_chat_mimi_types::chat_room_id(&serde_json::map::Map<alloc::string::String, serde_json::value::Value>) -> core::option::Option<&str>
 pub fn jmap_chat_mimi_types::check_ref_key<I: core::cmp::PartialEq + ?core::marker::Sized>(core::option::Option<&I>, &I) -> core::result::Result<(), jmap_chat_mimi_types::RefKeyCollision>
 pub fn jmap_chat_mimi_types::is_media_reaction(&str) -> bool
 pub fn jmap_chat_mimi_types::may_record_alias<S: core::cmp::PartialEq + ?core::marker::Sized>(&S, &S) -> bool
 pub fn jmap_chat_mimi_types::never_sets_read(u8) -> bool
+pub fn jmap_chat_mimi_types::report_hub_status(&serde_json::map::Map<alloc::string::String, serde_json::value::Value>) -> core::option::Option<u64>
+pub fn jmap_chat_mimi_types::report_reason_code(&serde_json::map::Map<alloc::string::String, serde_json::value::Value>) -> core::result::Result<core::option::Option<u64>, jmap_chat_mimi_types::ReasonCodeError>
 pub fn jmap_chat_mimi_types::sender_msg_id(u64, &jmap_chat_mimi_types::MimiMessageId) -> core::option::Option<alloc::string::String>
 pub fn jmap_chat_mimi_types::topic_id(&[u8]) -> core::option::Option<&str>
 pub fn jmap_chat_mimi_types::ulid(u64, &[u8; 10]) -> core::option::Option<alloc::string::String>

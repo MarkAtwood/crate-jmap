@@ -16,6 +16,7 @@ uses to map MIMI content onto JMAP Chat Messages. No I/O, no MLS parsing.
 | `KeyPackage`, `KeyPackageCreate`, `KeyPackageCreated`, `KeyPackageProperty` | §KeyPackages |
 | `KeyMaterialFetchRequest`, `KeyMaterialFetchResponse`, `ClientKeyMaterial`, `KeyMaterialUserCode`, `KeyMaterialClientCode` | §KeyMaterial/fetch, draft-ietf-mimi-protocol-06 §5.2 |
 | `chat_room_id` | §Chat.roomId |
+| `report_reason_code`, `ReasonCodeError`, `report_hub_status`, `REASON_CODE_ARGUMENT`, `HUB_STATUS_ARGUMENT`, `STATUS_REFUSED_NOT_ALLOWED`, `STATUS_REFUSED_UNVERIFIED_MESSAGE` | §Reporting Abuse (the binding of core `Message/reportAbuse`) |
 | `RoomCreateRequest`, `RoomCreateResponse` | §Room/create |
 | `RoomUpdateRequest`, `RoomUpdateResponse`, `UpdateResponseCode` | §Room/update, draft-ietf-mimi-protocol-06 §5.3 |
 | `RoomSendRequest`, `RoomSendResponse`, `SubmitResponseCode` | §Room/send, draft-ietf-mimi-protocol-06 §5.4 |

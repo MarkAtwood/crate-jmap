@@ -2,6 +2,34 @@ pub mod jmap_chat_types
 pub use jmap_chat_types::Filter
 pub use jmap_chat_types::FilterOperator
 pub use jmap_chat_types::Operator
+#[non_exhaustive] pub enum jmap_chat_types::AbuseReason
+pub jmap_chat_types::AbuseReason::Abuse
+pub jmap_chat_types::AbuseReason::Other(alloc::string::String)
+pub jmap_chat_types::AbuseReason::Spam
+impl jmap_chat_types::AbuseReason
+pub fn jmap_chat_types::AbuseReason::as_str(&self) -> &str
+impl jmap_chat_types::AbuseReason
+pub fn jmap_chat_types::AbuseReason::base(&self) -> Self
+impl core::clone::Clone for jmap_chat_types::AbuseReason
+pub fn jmap_chat_types::AbuseReason::clone(&self) -> jmap_chat_types::AbuseReason
+impl core::cmp::Eq for jmap_chat_types::AbuseReason
+impl core::cmp::PartialEq for jmap_chat_types::AbuseReason
+pub fn jmap_chat_types::AbuseReason::eq(&self, &jmap_chat_types::AbuseReason) -> bool
+impl core::convert::From<&str> for jmap_chat_types::AbuseReason
+pub fn jmap_chat_types::AbuseReason::from(&str) -> Self
+impl core::convert::From<alloc::string::String> for jmap_chat_types::AbuseReason
+pub fn jmap_chat_types::AbuseReason::from(alloc::string::String) -> Self
+impl core::fmt::Debug for jmap_chat_types::AbuseReason
+pub fn jmap_chat_types::AbuseReason::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for jmap_chat_types::AbuseReason
+pub fn jmap_chat_types::AbuseReason::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for jmap_chat_types::AbuseReason
+pub fn jmap_chat_types::AbuseReason::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::StructuralPartialEq for jmap_chat_types::AbuseReason
+impl serde_core::ser::Serialize for jmap_chat_types::AbuseReason
+pub fn jmap_chat_types::AbuseReason::serialize<S: serde_core::ser::Serializer>(&self, S) -> core::result::Result<<S as serde_core::ser::Serializer>::Ok, <S as serde_core::ser::Serializer>::Error>
+impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::AbuseReason
+pub fn jmap_chat_types::AbuseReason::deserialize<D: serde_core::de::Deserializer<'de>>(D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
 #[non_exhaustive] pub enum jmap_chat_types::BodyType
 pub jmap_chat_types::BodyType::Markdown
 pub jmap_chat_types::BodyType::Other(alloc::string::String)
@@ -673,6 +701,34 @@ pub fn jmap_chat_types::ReadPositionProperty::fmt(&self, &mut core::fmt::Formatt
 impl core::hash::Hash for jmap_chat_types::ReadPositionProperty
 pub fn jmap_chat_types::ReadPositionProperty::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::StructuralPartialEq for jmap_chat_types::ReadPositionProperty
+#[non_exhaustive] pub enum jmap_chat_types::ReportStatus
+pub jmap_chat_types::ReportStatus::Accepted
+pub jmap_chat_types::ReportStatus::Other(alloc::string::String)
+pub jmap_chat_types::ReportStatus::Refused
+impl jmap_chat_types::ReportStatus
+pub fn jmap_chat_types::ReportStatus::as_str(&self) -> &str
+impl jmap_chat_types::ReportStatus
+pub fn jmap_chat_types::ReportStatus::base(&self) -> Self
+impl core::clone::Clone for jmap_chat_types::ReportStatus
+pub fn jmap_chat_types::ReportStatus::clone(&self) -> jmap_chat_types::ReportStatus
+impl core::cmp::Eq for jmap_chat_types::ReportStatus
+impl core::cmp::PartialEq for jmap_chat_types::ReportStatus
+pub fn jmap_chat_types::ReportStatus::eq(&self, &jmap_chat_types::ReportStatus) -> bool
+impl core::convert::From<&str> for jmap_chat_types::ReportStatus
+pub fn jmap_chat_types::ReportStatus::from(&str) -> Self
+impl core::convert::From<alloc::string::String> for jmap_chat_types::ReportStatus
+pub fn jmap_chat_types::ReportStatus::from(alloc::string::String) -> Self
+impl core::fmt::Debug for jmap_chat_types::ReportStatus
+pub fn jmap_chat_types::ReportStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for jmap_chat_types::ReportStatus
+pub fn jmap_chat_types::ReportStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for jmap_chat_types::ReportStatus
+pub fn jmap_chat_types::ReportStatus::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::StructuralPartialEq for jmap_chat_types::ReportStatus
+impl serde_core::ser::Serialize for jmap_chat_types::ReportStatus
+pub fn jmap_chat_types::ReportStatus::serialize<S: serde_core::ser::Serializer>(&self, S) -> core::result::Result<<S as serde_core::ser::Serializer>::Ok, <S as serde_core::ser::Serializer>::Error>
+impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::ReportStatus
+pub fn jmap_chat_types::ReportStatus::deserialize<D: serde_core::de::Deserializer<'de>>(D) -> core::result::Result<Self, <D as serde_core::de::Deserializer>::Error>
 #[non_exhaustive] pub enum jmap_chat_types::SpaceBanProperty
 pub jmap_chat_types::SpaceBanProperty::BannedBy
 pub jmap_chat_types::SpaceBanProperty::CreatedAt
@@ -1936,6 +1992,42 @@ impl serde_core::ser::Serialize for jmap_chat_types::ReadPosition
 pub fn jmap_chat_types::ReadPosition::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
 impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::ReadPosition
 pub fn jmap_chat_types::ReadPosition::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+#[non_exhaustive] pub struct jmap_chat_types::ReportAbuseRequest
+pub jmap_chat_types::ReportAbuseRequest::account_id: jmap_types::id::Id
+pub jmap_chat_types::ReportAbuseRequest::extra: serde_json::map::Map<alloc::string::String, serde_json::value::Value>
+pub jmap_chat_types::ReportAbuseRequest::message_ids: alloc::vec::Vec<jmap_types::id::Id>
+pub jmap_chat_types::ReportAbuseRequest::note: core::option::Option<alloc::string::String>
+pub jmap_chat_types::ReportAbuseRequest::reason: jmap_chat_types::AbuseReason
+impl jmap_chat_types::ReportAbuseRequest
+pub fn jmap_chat_types::ReportAbuseRequest::new(jmap_types::id::Id, alloc::vec::Vec<jmap_types::id::Id>, jmap_chat_types::AbuseReason) -> Self
+impl core::clone::Clone for jmap_chat_types::ReportAbuseRequest
+pub fn jmap_chat_types::ReportAbuseRequest::clone(&self) -> jmap_chat_types::ReportAbuseRequest
+impl core::cmp::PartialEq for jmap_chat_types::ReportAbuseRequest
+pub fn jmap_chat_types::ReportAbuseRequest::eq(&self, &jmap_chat_types::ReportAbuseRequest) -> bool
+impl core::fmt::Debug for jmap_chat_types::ReportAbuseRequest
+pub fn jmap_chat_types::ReportAbuseRequest::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for jmap_chat_types::ReportAbuseRequest
+impl serde_core::ser::Serialize for jmap_chat_types::ReportAbuseRequest
+pub fn jmap_chat_types::ReportAbuseRequest::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::ReportAbuseRequest
+pub fn jmap_chat_types::ReportAbuseRequest::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+#[non_exhaustive] pub struct jmap_chat_types::ReportAbuseResponse
+pub jmap_chat_types::ReportAbuseResponse::account_id: jmap_types::id::Id
+pub jmap_chat_types::ReportAbuseResponse::extra: serde_json::map::Map<alloc::string::String, serde_json::value::Value>
+pub jmap_chat_types::ReportAbuseResponse::status: jmap_chat_types::ReportStatus
+impl jmap_chat_types::ReportAbuseResponse
+pub fn jmap_chat_types::ReportAbuseResponse::new(jmap_types::id::Id, jmap_chat_types::ReportStatus) -> Self
+impl core::clone::Clone for jmap_chat_types::ReportAbuseResponse
+pub fn jmap_chat_types::ReportAbuseResponse::clone(&self) -> jmap_chat_types::ReportAbuseResponse
+impl core::cmp::PartialEq for jmap_chat_types::ReportAbuseResponse
+pub fn jmap_chat_types::ReportAbuseResponse::eq(&self, &jmap_chat_types::ReportAbuseResponse) -> bool
+impl core::fmt::Debug for jmap_chat_types::ReportAbuseResponse
+pub fn jmap_chat_types::ReportAbuseResponse::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for jmap_chat_types::ReportAbuseResponse
+impl serde_core::ser::Serialize for jmap_chat_types::ReportAbuseResponse
+pub fn jmap_chat_types::ReportAbuseResponse::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for jmap_chat_types::ReportAbuseResponse
+pub fn jmap_chat_types::ReportAbuseResponse::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
 #[non_exhaustive] pub struct jmap_chat_types::RichBody
 pub jmap_chat_types::RichBody::extra: serde_json::map::Map<alloc::string::String, serde_json::value::Value>
 pub jmap_chat_types::RichBody::spans: alloc::vec::Vec<jmap_chat_types::Span>

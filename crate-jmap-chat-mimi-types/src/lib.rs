@@ -41,6 +41,10 @@
 //!   — the `GroupInfo/fetch` arguments (draft §GroupInfo/fetch).
 //! - [`Base64Url`] / [`Base64UrlError`] — the unpadded base64url wire
 //!   shape of every byte-string property (draft §Conventions).
+//! - [`report_reason_code`], [`report_hub_status`] and the
+//!   `refused:detail` statuses — the binding's `Message/reportAbuse`
+//!   arguments, read from the core request's and response's `extra` (draft
+//!   §Reporting Abuse).
 //! - `convert` — the converting-party rules: [`sender_msg_id`],
 //!   [`RefKey`], [`check_ref_key`] / [`RefKeyCollision`],
 //!   [`may_record_alias`], [`topic_id`], [`is_media_reaction`] and
@@ -83,6 +87,7 @@ mod convert;
 mod groupinfo;
 mod keymaterial;
 mod keypackage;
+mod report;
 mod room;
 
 pub use base64url::{Base64Url, Base64UrlError};
@@ -99,6 +104,10 @@ pub use keymaterial::{
     KeyMaterialUserCode,
 };
 pub use keypackage::{KeyPackage, KeyPackageCreate, KeyPackageCreated, KeyPackageProperty};
+pub use report::{
+    HUB_STATUS_ARGUMENT, REASON_CODE_ARGUMENT, ReasonCodeError, STATUS_REFUSED_NOT_ALLOWED,
+    STATUS_REFUSED_UNVERIFIED_MESSAGE, report_hub_status, report_reason_code,
+};
 pub use room::{
     RoomCreateRequest, RoomCreateResponse, RoomSendRequest, RoomSendResponse, RoomUnbindRequest,
     RoomUnbindResponse, RoomUpdateRequest, RoomUpdateResponse, SubmitResponseCode,

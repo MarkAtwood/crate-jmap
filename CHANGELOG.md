@@ -14,6 +14,24 @@ wire behaviour that a conforming peer can observe.
 
 ### Added
 
+- **jmap-chat-types**, **jmap-chat-server**, **jmap-chat-mimi-types**:
+  core `Message/reportAbuse` (draft-atwood-jmap-chat-00
+  §Message/reportAbuse, jmap-chat-spec c4e592c). jmap-chat-types gets
+  `ReportAbuseRequest` (`messageIds`, `reason`, `note`), `ReportAbuseResponse`
+  (`status`), `AbuseReason` (`spam`, `abuse`; `base` reads an unknown
+  `base:detail` by its base and anything else as `abuse`) and
+  `ReportStatus` (`accepted`, `refused`; `base` reads an unknown value as
+  `refused` unless its base is `accepted`). jmap-chat-server registers
+  `Message/reportAbuse` in `register_chat_handlers` as
+  `handle_message_report_abuse`, which answers `invalidArguments` for a
+  call naming no Message, a Message the account does not have, Messages of
+  more than one Chat or a Message the owner sent, and passes the report to
+  the new `ChatModeration::report_abuse` (default: `status` `"refused"`,
+  forwarded by `DelegateChatModeration`). jmap-chat-mimi-types gets the MIMI
+  binding's arguments, read from the core types' `extra`:
+  `report_reason_code` (`reasonCode`), `report_hub_status` (`hubStatus`),
+  and the
+  `refused:notAllowed` and `refused:unverifiedMessage` statuses.
 - **jmap-chat-types**: `Chat::history_visibility` and `HistoryVisibility`
   (`joined`, `invited`, `shared`, and `Other` for a value kept as
   received), the optional server-set `historyVisibility` of

@@ -424,6 +424,22 @@ impl<T: DelegateChatModeration + ChatStore> ChatModeration for T {
         self.chat_moderation()
             .kick_chat_members(_caller, _account_id, _chat, _user_ids)
     }
+
+    fn report_abuse(
+        &self,
+        caller: &Self::CallerCtx,
+        account_id: &jmap_types::Id,
+        request: &jmap_chat_types::ReportAbuseRequest,
+        messages: &[jmap_chat_types::Message],
+    ) -> impl std::future::Future<
+        Output = Result<
+            Result<jmap_chat_types::ReportAbuseResponse, jmap_types::JmapError>,
+            Self::Error,
+        >,
+    > + Send {
+        self.chat_moderation()
+            .report_abuse(caller, account_id, request, messages)
+    }
 }
 
 /// Forward every [`ChatMessageLifecycle`] method to [`chat_message_lifecycle`](Self::chat_message_lifecycle)'s target.

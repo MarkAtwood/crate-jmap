@@ -151,6 +151,7 @@ mod position;
 mod presence;
 mod push;
 mod query;
+mod report;
 mod rich;
 mod space;
 mod space_set;
@@ -209,6 +210,7 @@ pub use query::{
     MessageComparatorProperty, MessageFilter, MessageFilterCondition, Operator, SpaceComparator,
     SpaceComparatorProperty, SpaceFilter, SpaceFilterCondition,
 };
+pub use report::{AbuseReason, ReportAbuseRequest, ReportAbuseResponse, ReportStatus};
 pub use rich::{RichBody, Span, SpanType};
 pub use space::{Category, ChatPermission, Space, SpaceBan, SpaceInvite, SpaceMember, SpaceRole};
 pub use space_set::{

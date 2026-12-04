@@ -2528,6 +2528,53 @@ pub trait ChatModeration: ChatStore {
             )))
         }
     }
+
+    /// Pass an abuse report to whoever moderates the Chat or operates the
+    /// server (draft-atwood-jmap-chat-00 §Message/reportAbuse), and return
+    /// the response.
+    ///
+    /// [`crate::handle_message_report_abuse`] calls this once the request
+    /// passes the checks the draft puts on every server: `messages` are the
+    /// stored Messages `request.message_ids` names, at least one, all in
+    /// one Chat, none sent by the owner. Who receives the report, how it
+    /// reaches them, and what is done about it are the deployment's. A
+    /// binding's arguments are in `request.extra` (for a Chat bound to a
+    /// MIMI room, draft-atwood-jmap-chat-mimi-00 §Reporting Abuse's
+    /// `reasonCode`), and its response arguments go in the returned
+    /// response's `extra` (MIMI's `hubStatus`); the handler sets the
+    /// response's `accountId` to the request's.
+    ///
+    /// Return `Ok(Err(e))` for a method error: `invalidArguments` where a
+    /// binding narrows what one call may name (MIMI: one sender, a Message
+    /// with nothing kept for it), or `serverUnavailable` when the report
+    /// must go to an authority that cannot be reached. A server must not
+    /// refuse a report because it does not recognize its `reason`
+    /// ([`AbuseReason::base`](jmap_chat_types::AbuseReason::base)).
+    ///
+    /// # Default implementation
+    ///
+    /// Answers with `status` `"refused"`: "A server that has nobody to send
+    /// reports to answers every call with `status` `"refused"`."
+    fn report_abuse(
+        &self,
+        _caller: &Self::CallerCtx,
+        account_id: &jmap_types::Id,
+        _request: &jmap_chat_types::ReportAbuseRequest,
+        _messages: &[jmap_chat_types::Message],
+    ) -> impl std::future::Future<
+        Output = Result<
+            Result<jmap_chat_types::ReportAbuseResponse, jmap_types::JmapError>,
+            Self::Error,
+        >,
+    > + Send {
+        let account_id = account_id.clone();
+        async move {
+            Ok(Ok(jmap_chat_types::ReportAbuseResponse::new(
+                account_id,
+                jmap_chat_types::ReportStatus::Refused,
+            )))
+        }
+    }
 }
 
 /// Message expiry and read-and-burn.

@@ -127,10 +127,10 @@ empty `impl ChatX for MyBackend {}` keeps every default of that trait.
 | `SpacePolicy` | `may_set_custom_emoji`, `may_set_space_ban`, `may_set_space_invite`, `may_get_space_invite`, `may_get_space_ban` |
 | `ChatAccessPolicy` | `may_send_message`, `may_view_chat`, `may_set_pinned_messages`, `may_broadcast_mention`, `slow_mode_check`, `is_contact_blocked`, `validate_pinned_message_ids` |
 | `ChatRestrictions` | `may_create_message`, `may_update_message`, `may_update_chat` |
-| `ChatModeration` (needs `ChatStore`) | `create_chat_ban`, `update_chat_ban`, `destroy_chat_ban`, `kick_chat_members` |
+| `ChatModeration` (needs `ChatStore`) | `create_chat_ban`, `update_chat_ban`, `destroy_chat_ban`, `kick_chat_members`, `report_abuse` (`Message/reportAbuse`; default `"refused"`) |
 | `ChatMessageLifecycle` | `expire_message`, `read_and_burn_message` |
 | `ChatEvents` | `on_chat_destroyed`, `on_space_destroyed`, `on_space_ban_created`, `on_outbound_event` |
-| `ChatSettings` | `limits`, `retains_edit_history`, `maintains_unread_count`, `owner_user_id`, `search_capability` (JMAP Search `where` on `Message/query`, `jmap-search`) |
+| `ChatSettings` | `limits`, `supports_member_role`, `retains_edit_history`, `maintains_unread_count`, `owner_user_id`, `search_capability` (JMAP Search `where` on `Message/query`, `jmap-search`), `trust_capability` (`urn:ietf:params:jmap:chat:trust`) |
 | `ChatResolvers` | `attachment_blob`, `filenode_attachment` |
 
 The rustdoc of each method states its contract, its default and who

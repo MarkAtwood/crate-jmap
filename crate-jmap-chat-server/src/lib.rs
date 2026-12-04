@@ -100,6 +100,7 @@ mod permissions;
 mod position;
 mod presence;
 mod push;
+mod report;
 mod space;
 #[cfg(feature = "testkit")]
 pub mod testkit;
@@ -152,6 +153,7 @@ pub use push::{
     fit_chat_message_push, owner_unread_count, should_push, strip_unsupported_chat_push,
     validate_chat_push,
 };
+pub use report::handle_message_report_abuse;
 pub use space::{
     handle_space_changes, handle_space_get, handle_space_join, handle_space_query,
     handle_space_query_changes, handle_space_set,
@@ -296,6 +298,9 @@ where
             message::handle_message_set(&*b, &ctx, &created_ids, a, &using).await
         }
     );
+    reg!(d, "Message/reportAbuse", backend, |b, _ci, a, ctx| {
+        handle_message_report_abuse(&*b, &ctx, a).await
+    });
 }
 
 /// The `Space/*`, `ChatContact/*` and `ReadPosition/*` part of
